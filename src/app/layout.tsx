@@ -1,0 +1,52 @@
+import type { Metadata, Viewport } from 'next';
+import { Amiri, Inter, Playfair_Display } from 'next/font/google';
+import type { ReactNode } from 'react';
+import './globals.css';
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-sans',
+  display: 'swap',
+});
+
+const amiri = Amiri({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '700'],
+  variable: '--font-arabic',
+  display: 'swap',
+});
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-display',
+  display: 'swap',
+});
+
+export const metadata: Metadata = {
+  title: 'ILM-UL-FARAIZ — علم الفرائض',
+  description:
+    'Understand how Islamic inheritance works — step by step. Build a family tree, enter the estate, and see who inherits what, with every ruling explained and linked to its source.',
+};
+
+export const viewport: Viewport = {
+  themeColor: '#1B2229',
+  width: 'device-width',
+  initialScale: 1,
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${inter.variable} ${amiri.variable} ${playfair.variable}`}
+    >
+      <body className="min-h-screen antialiased">{children}</body>
+    </html>
+  );
+}

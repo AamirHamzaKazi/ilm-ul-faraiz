@@ -1,0 +1,115 @@
+@import "tailwindcss";
+
+/* Approved palette (docs/phase-6/ui-design-system.md) */
+@theme {
+  --color-ilf-midnight: #212932;
+  --color-ilf-deep: #1b2229;
+  --color-ilf-gold: #f0d58a;
+  --color-ilf-ivory: #f5f1e6;
+  --color-ilf-olive: #7f806f;
+  --color-ilf-grey: #a5a69d;
+}
+
+:root {
+  --background: #212932;
+  --foreground: #f5f1e6;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+.font-arabic {
+  font-family: var(--font-arabic), "Amiri", "Traditional Arabic", serif;
+  letter-spacing: 0;
+  unicode-bidi: isolate;
+}
+
+.font-display {
+  font-family: var(--font-display), "Playfair Display", Georgia, serif;
+}
+
+::selection {
+  background: #f0d58a;
+  color: #1b2229;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .ilf-pattern {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 16mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .report-print,
+  .report-print * {
+    visibility: visible !important;
+  }
+
+  .report-print {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .report-print * {
+    color: #111111 !important;
+    background-color: transparent !important;
+    border-color: #b7b7b7 !important;
+    box-shadow: none !important;
+  }
+
+  .report-print table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .report-print th,
+  .report-print td {
+    padding: 5px 7px;
+    vertical-align: top;
+  }
+
+  .report-section,
+  .report-print tr,
+  .report-print article {
+    break-inside: avoid;
+  }
+
+  body {
+    background: #ffffff;
+    color: #000000;
+  }
+
+  .no-print,
+  .ilf-pattern {
+    display: none !important;
+  }
+}
