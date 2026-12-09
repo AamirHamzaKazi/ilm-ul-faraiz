@@ -35,6 +35,7 @@ import {
   restoreWorkflowDraft,
 } from './workflow-draft';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
+import { ExhibitionHeaderBar } from '@/components/welcome/exhibition-credit';
 import { DistributionWorkingModel } from './distribution-working-model';
 import { CalculationReport } from './calculation-report';
 import { MoneyValue } from './exact-money';
@@ -415,6 +416,7 @@ export function EstateExperience() {
   return (
     <div className="min-h-screen bg-ilf-midnight text-ilf-ivory">
       <header className="sticky top-0 z-30 border-b border-ilf-olive/30 bg-ilf-deep">
+        <ExhibitionHeaderBar />
         <div className="mx-auto flex min-h-14 max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
           <Link
             href="/"

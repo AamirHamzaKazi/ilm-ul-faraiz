@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
+import { ExhibitionHeaderBar } from '@/components/welcome/exhibition-credit';
 
 export default function ErrorPage({
   reset,
@@ -12,6 +13,7 @@ export default function ErrorPage({
   return (
     <div className="flex min-h-dvh flex-col bg-ilf-midnight text-ilf-ivory">
       <header className="border-b border-ilf-olive/30 bg-ilf-deep">
+        <ExhibitionHeaderBar />
         <div className="mx-auto flex max-w-[1360px] items-center justify-between px-5 py-4 md:px-8 xl:px-10">
           <Link
             href="/"

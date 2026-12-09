@@ -11,6 +11,7 @@ import type {
 } from '@/domain';
 import { DEFAULT_SPECIAL_CASE_FLAGS } from '@/modules/eligibility-engine';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
+import { ExhibitionHeaderBar } from '@/components/welcome/exhibition-credit';
 import { SpecialCircumstances } from './special-circumstances';
 import type {
   SpecialCircumstanceDetails,
@@ -224,6 +225,7 @@ export function DeceasedDetailsForm() {
   return (
     <div className="flex min-h-screen flex-col bg-ilf-midnight text-ilf-ivory">
       <header className="sticky top-0 z-30 border-b border-ilf-olive/30 bg-ilf-deep">
+        <ExhibitionHeaderBar />
         <div className="mx-auto flex min-h-14 max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-5 md:h-16 md:px-8 xl:px-10">
           <Link
             href="/"
