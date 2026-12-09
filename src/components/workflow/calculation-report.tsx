@@ -6,6 +6,7 @@ import { formatFraction, toPercentageString } from '@/lib/math';
 import type { Rational } from '@/lib/math';
 import type { DetailedEstateResult } from '@/modules/estate-management';
 import type { FaraizCalculationResult } from '@/modules/faraiz-engine';
+import { EXHIBITION_INFO } from '@/components/welcome/exhibition-credit';
 import { MoneyValue } from './exact-money';
 import type { WorkflowDraft } from './workflow-draft';
 
@@ -517,6 +518,13 @@ export function CalculationReport({
           </ul>
         </ReportSection>
       ) : null}
+
+      <footer className="mt-6 border-t border-ilf-olive/35 pt-4 text-center text-xs text-ilf-grey">
+        <p className="font-medium text-ilf-ivory">
+          {EXHIBITION_INFO.event} · {EXHIBITION_INFO.school} ({EXHIBITION_INFO.department})
+        </p>
+        <p className="mt-1">Mentor: {EXHIBITION_INFO.mentor}</p>
+      </footer>
     </main>
   );
 }

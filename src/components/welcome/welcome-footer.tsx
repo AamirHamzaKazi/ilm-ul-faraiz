@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ESTATE_FORM_DRAFT_KEY } from '@/components/workflow/estate-form-state';
 import { SESSION_DRAFT_KEY } from '@/components/workflow/workflow-draft';
+import { EXHIBITION_INFO } from './exhibition-credit';
 
 const footerLink =
   'inline-flex min-h-11 items-center text-ilf-grey transition-colors duration-150 hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold';
@@ -53,16 +54,23 @@ export function WelcomeFooter() {
             </button>
           </nav>
         </div>
-        <p className="border-t border-ilf-ivory/10 pt-3 md:mt-1">
-          An educational tool. See{' '}
-          <Link
-            href="/methodology"
-            className="text-ilf-ivory underline underline-offset-4 transition-colors duration-150 hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-          >
-            Methodology &amp; Sources
-          </Link>{' '}
-          for how rulings are derived and verified.
-        </p>
+        <div className="flex flex-col gap-1.5 border-t border-ilf-ivory/10 pt-3 md:mt-1 md:flex-row md:items-center md:justify-between">
+          <p>
+            An educational tool. See{' '}
+            <Link
+              href="/methodology"
+              className="text-ilf-ivory underline underline-offset-4 transition-colors duration-150 hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+            >
+              Methodology &amp; Sources
+            </Link>{' '}
+            for how rulings are derived and verified.
+          </p>
+          <p className="text-xs text-ilf-grey">
+            {EXHIBITION_INFO.event} · {EXHIBITION_INFO.school} (
+            {EXHIBITION_INFO.department}) · Mentor:{' '}
+            <span className="text-ilf-ivory">{EXHIBITION_INFO.mentor}</span>
+          </p>
+        </div>
       </div>
     </footer>
   );

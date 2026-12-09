@@ -6,6 +6,7 @@ import {
   QURANIC_FOUNDATION_VERSES,
 } from '@/modules/islamic-evidence';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
+import { ExhibitionPlaque } from '@/components/welcome/exhibition-credit';
 import { WelcomeFooter } from '@/components/welcome/welcome-footer';
 
 export const metadata: Metadata = {
@@ -144,6 +145,10 @@ export default function MethodologyPage() {
               deliberately blocked with an explicit referral to a qualified
               Islamic scholar rather than guessed.
             </p>
+          </div>
+
+          <div className="pt-2">
+            <ExhibitionPlaque />
           </div>
         </section>
 
