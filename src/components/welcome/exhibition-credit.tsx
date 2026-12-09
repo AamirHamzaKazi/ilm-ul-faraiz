@@ -1,8 +1,8 @@
 import { EightFoldStar } from './geometric-pattern';
 
 export const EXHIBITION_INFO = {
-  event: 'TLM — Teach Learning Method',
-  headerTitle: 'Teach Learning Method',
+  event: 'TLM — Teaching Learning Material',
+  headerTitle: 'Teaching Learning Material',
   school: 'Suffah English High School',
   department: 'Islamic Department',
   mentor: 'Bushra Aapa',
