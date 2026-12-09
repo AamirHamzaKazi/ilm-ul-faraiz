@@ -48,42 +48,42 @@ const SEGMENT_TONES: readonly SegmentTone[] = [
     bar: 'bg-ilf-gold',
     text: 'text-ilf-deep',
     border: 'border-ilf-gold',
-    swatch: '#F0D58A',
+    swatch: 'var(--ilf-gold)',
   },
   {
     bg: 'bg-ilf-ivory',
     bar: 'bg-ilf-ivory',
     text: 'text-ilf-deep',
     border: 'border-ilf-ivory',
-    swatch: '#F5F1E6',
+    swatch: 'var(--ilf-ivory)',
   },
   {
-    bg: 'bg-ilf-olive',
-    bar: 'bg-ilf-olive',
-    text: 'text-ilf-ivory',
-    border: 'border-ilf-olive',
-    swatch: '#7F806F',
+    bg: 'bg-[#686A5B]',
+    bar: 'bg-[#686A5B]',
+    text: 'text-[#FAF7EE]',
+    border: 'border-[#686A5B]',
+    swatch: '#686A5B',
   },
   {
-    bg: 'bg-[#C5AE6E]',
-    bar: 'bg-[#C5AE6E]',
-    text: 'text-ilf-deep',
-    border: 'border-[#C5AE6E]',
-    swatch: '#C5AE6E',
+    bg: 'bg-[#B8984C]',
+    bar: 'bg-[#B8984C]',
+    text: 'text-[#1B2229]',
+    border: 'border-[#B8984C]',
+    swatch: '#B8984C',
   },
   {
     bg: 'bg-ilf-grey',
     bar: 'bg-ilf-grey',
     text: 'text-ilf-deep',
     border: 'border-ilf-grey',
-    swatch: '#A5A69D',
+    swatch: 'var(--ilf-grey)',
   },
   {
-    bg: 'bg-[#5A5F55]',
-    bar: 'bg-[#5A5F55]',
-    text: 'text-ilf-ivory',
-    border: 'border-[#5A5F55]',
-    swatch: '#5A5F55',
+    bg: 'bg-[#4A5046]',
+    bar: 'bg-[#4A5046]',
+    text: 'text-[#FAF7EE]',
+    border: 'border-[#4A5046]',
+    swatch: '#4A5046',
   },
 ];
 
@@ -480,7 +480,7 @@ function CompletedDistribution({
             <motion.path
               d="M 12 0 V 38"
               fill="none"
-              stroke="#F0D58A"
+              stroke="var(--ilf-gold)"
               strokeWidth="1.5"
               strokeOpacity="0.8"
               initial={{ pathLength: reduceMotion ? 1 : 0 }}
@@ -491,7 +491,7 @@ function CompletedDistribution({
               <motion.circle
                 cx="12"
                 r="3"
-                fill="#F0D58A"
+                fill="var(--ilf-gold)"
                 initial={{ cy: 0, opacity: 0 }}
                 animate={{ cy: [0, 36], opacity: [0, 1, 1, 0] }}
                 transition={{
@@ -679,7 +679,7 @@ function CompletedDistribution({
                   <motion.path
                     d="M 12 0 V 34"
                     fill="none"
-                    stroke={isZero ? '#7F806F' : '#F0D58A'}
+                    stroke={isZero ? 'var(--ilf-olive)' : 'var(--ilf-gold)'}
                     strokeWidth="1.5"
                     strokeDasharray={isZero ? '3 3' : undefined}
                     strokeOpacity={isZero ? 0.55 : 0.85}
@@ -695,7 +695,7 @@ function CompletedDistribution({
                     <motion.circle
                       cx="12"
                       r="3.2"
-                      fill="#F0D58A"
+                      fill="var(--ilf-gold)"
                       initial={{ cy: 0, opacity: 0 }}
                       animate={{ cy: [0, 32], opacity: [0, 1, 1, 0] }}
                       transition={{
@@ -707,7 +707,7 @@ function CompletedDistribution({
                   ) : null}
                   <motion.polygon
                     points="12,28 16,32 12,36 8,32"
-                    fill={isZero ? '#7F806F' : '#F0D58A'}
+                    fill={isZero ? 'var(--ilf-olive)' : 'var(--ilf-gold)'}
                     initial={reduceMotion ? false : { opacity: 0, scale: 0.5 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{

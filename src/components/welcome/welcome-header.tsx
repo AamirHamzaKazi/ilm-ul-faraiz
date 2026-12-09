@@ -6,6 +6,7 @@ import { Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { EightFoldStar } from './geometric-pattern';
 import { ExhibitionHeaderBar } from './exhibition-credit';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 
 export const NAV_LINKS = [
   { label: 'How It Works', href: '#how-it-works' },
@@ -56,19 +57,25 @@ export function WelcomeHeader() {
               {item.label}
             </Link>
           ))}
+          <div className="ml-2">
+            <ThemeToggle />
+          </div>
         </nav>
 
-        <button
-          ref={buttonRef}
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          aria-controls="welcome-mobile-menu"
-          className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-ilf-ivory transition-colors duration-150 hover:text-ilf-gold active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold md:hidden"
-        >
-          {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
-          <span>{open ? 'Close' : 'Menu'}</span>
-        </button>
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle />
+          <button
+            ref={buttonRef}
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="welcome-mobile-menu"
+            className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-ilf-ivory transition-colors duration-150 hover:text-ilf-gold active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+          >
+            {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+            <span>{open ? 'Close' : 'Menu'}</span>
+          </button>
+        </div>
       </div>
 
       <AnimatePresence initial={false}>

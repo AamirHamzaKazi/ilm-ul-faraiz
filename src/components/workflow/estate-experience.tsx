@@ -36,6 +36,7 @@ import {
 } from './workflow-draft';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
 import { ExhibitionHeaderBar } from '@/components/welcome/exhibition-credit';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { DistributionWorkingModel } from './distribution-working-model';
 import { CalculationReport } from './calculation-report';
 import { MoneyValue } from './exact-money';
@@ -452,6 +453,7 @@ export function EstateExperience() {
             </span>
           </nav>
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             {confirmReset ? (
               <button
                 type="button"

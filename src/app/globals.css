@@ -1,18 +1,39 @@
 @import "tailwindcss";
 
-/* Approved palette (docs/phase-6/ui-design-system.md) */
-@theme {
-  --color-ilf-midnight: #212932;
-  --color-ilf-deep: #1b2229;
-  --color-ilf-gold: #f0d58a;
-  --color-ilf-ivory: #f5f1e6;
-  --color-ilf-olive: #7f806f;
-  --color-ilf-grey: #a5a69d;
+/* Approved dark palette & Light Ivory palette */
+:root {
+  --ilf-midnight: #212932;
+  --ilf-deep: #1b2229;
+  --ilf-gold: #f0d58a;
+  --ilf-ivory: #f5f1e6;
+  --ilf-olive: #7f806f;
+  --ilf-grey: #a5a69d;
+  --ilf-pattern-opacity: 0.03;
+  --background: var(--ilf-midnight);
+  --foreground: var(--ilf-ivory);
+  color-scheme: dark;
 }
 
-:root {
-  --background: #212932;
-  --foreground: #f5f1e6;
+:root[data-theme="light"] {
+  --ilf-midnight: #f5f1e6;
+  --ilf-deep: #fdfbf5;
+  --ilf-gold: #876418;
+  --ilf-ivory: #1b2229;
+  --ilf-olive: #6f705f;
+  --ilf-grey: #525962;
+  --ilf-pattern-opacity: 0.065;
+  --background: var(--ilf-midnight);
+  --foreground: var(--ilf-ivory);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-ilf-midnight: var(--ilf-midnight);
+  --color-ilf-deep: var(--ilf-deep);
+  --color-ilf-gold: var(--ilf-gold);
+  --color-ilf-ivory: var(--ilf-ivory);
+  --color-ilf-olive: var(--ilf-olive);
+  --color-ilf-grey: var(--ilf-grey);
 }
 
 html {
@@ -23,6 +44,11 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+.ilf-pattern-stroke {
+  stroke-opacity: var(--ilf-pattern-opacity);
 }
 
 .font-arabic {
@@ -36,13 +62,17 @@ body {
 }
 
 ::selection {
-  background: #f0d58a;
-  color: #1b2229;
+  background: var(--ilf-gold);
+  color: var(--ilf-deep);
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  body {
+    transition: none;
   }
 }
 

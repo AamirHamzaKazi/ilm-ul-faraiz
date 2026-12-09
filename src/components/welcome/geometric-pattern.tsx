@@ -75,8 +75,8 @@ export function PatternBand({ edge, className = '' }: PatternBandProps) {
             <g
               fill="none"
               stroke="currentColor"
-              strokeOpacity={PATTERN_OPACITY}
               strokeWidth="1"
+              className="ilf-pattern-stroke"
             >
               {/* Central octagram */}
               <rect x="20" y="20" width="24" height="24" />

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
 import { ExhibitionHeaderBar } from '@/components/welcome/exhibition-credit';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { WelcomeFooter } from '@/components/welcome/welcome-footer';
 import { SampleCasesView } from '@/components/samples/sample-cases-view';
 
@@ -43,6 +44,7 @@ export default function SamplesPage() {
             >
               Begin Calculation →
             </Link>
+            <ThemeToggle />
           </nav>
         </div>
       </header>

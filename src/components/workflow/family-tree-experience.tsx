@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
 import { ExhibitionHeaderBar } from '@/components/welcome/exhibition-credit';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { HEIR_DEFINITIONS } from '@/domain';
 import type {
   DeceasedGender,
@@ -1024,7 +1025,8 @@ export function FamilyTreeExperience() {
               )
             )}
           </nav>
-          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <ThemeToggle />
             <details className="group relative">
               <summary className="flex min-h-11 cursor-pointer list-none items-center px-2 text-xs font-medium text-ilf-ivory hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:px-3 sm:text-sm [&::-webkit-details-marker]:hidden">
                 <span className="hidden sm:inline">Methodology &amp; </span>

@@ -1665,13 +1665,13 @@ export function FamilyTreeGraph({
                     fill="none"
                     stroke={
                       edge.kind === 'spouse'
-                        ? '#F0D58A'
+                        ? 'var(--ilf-gold)'
                         : edge.kind === 'sibling'
-                          ? '#A5A69D'
+                          ? 'var(--ilf-grey)'
                           : activeKeys.has(edge.sourceKey) ||
                               activeKeys.has(edge.targetKey)
-                            ? '#F0D58A'
-                            : '#7F806F'
+                            ? 'var(--ilf-gold)'
+                            : 'var(--ilf-olive)'
                     }
                     strokeOpacity={
                       edge.kind === 'parent-child' &&

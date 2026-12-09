@@ -10,6 +10,7 @@ import {
   ExhibitionHeaderBar,
   ExhibitionPlaque,
 } from '@/components/welcome/exhibition-credit';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { WelcomeFooter } from '@/components/welcome/welcome-footer';
 
 export const metadata: Metadata = {
@@ -108,6 +109,7 @@ export default function MethodologyPage() {
             >
               Begin Calculation →
             </Link>
+            <ThemeToggle />
           </nav>
         </div>
       </header>

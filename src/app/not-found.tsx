@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
 import { ExhibitionHeaderBar } from '@/components/welcome/exhibition-credit';
+import { ThemeToggle } from '@/components/theme/theme-toggle';
 
 export default function NotFound() {
   return (
@@ -17,6 +18,7 @@ export default function NotFound() {
               ILM-UL-FARAIZ
             </span>
           </Link>
+          <ThemeToggle />
         </div>
       </header>
 

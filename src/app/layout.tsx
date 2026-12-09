@@ -36,6 +36,8 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('ilf-theme');var theme=t==='light'?'light':'dark';document.documentElement.dataset.theme=theme;var m=document.querySelector('meta[name="theme-color"]');if(m&&theme==='light'){m.setAttribute('content','#F5F1E6');}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -44,10 +46,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-theme="dark"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
       className={`${inter.variable} ${amiri.variable} ${playfair.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
