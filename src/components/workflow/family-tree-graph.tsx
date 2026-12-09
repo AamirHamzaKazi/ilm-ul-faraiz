@@ -442,23 +442,45 @@ function getConnectorPath(
   return `M ${sourceCenterX} ${sourceBottom} V ${routeY} H ${targetCenterX} V ${targetTop}`;
 }
 
+const MIN_ZOOM = 0.2;
+const MAX_ZOOM = 2.0;
+const DRAG_SLOP_PX = 7;
+
+function clampZoom(value: number): number {
+  return Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, value));
+}
+
 function clampPan(
   pan: { readonly x: number; readonly y: number },
   zoom: number,
   viewport: { readonly width: number; readonly height: number },
   layout: GenealogyLayout
 ) {
+  const padding = 24;
   const contentWidth = layout.width * zoom;
   const contentHeight = layout.height * zoom;
   const x =
-    contentWidth <= viewport.width
+    contentWidth <= viewport.width - padding * 2
       ? (viewport.width - contentWidth) / 2
-      : Math.max(viewport.width - contentWidth, Math.min(0, pan.x));
+      : Math.max(
+          viewport.width - contentWidth - padding,
+          Math.min(padding, pan.x)
+        );
   const y =
-    contentHeight <= viewport.height
+    contentHeight <= viewport.height - padding * 2
       ? (viewport.height - contentHeight) / 2
-      : Math.max(viewport.height - contentHeight, Math.min(0, pan.y));
+      : Math.max(
+          viewport.height - contentHeight - padding,
+          Math.min(padding, pan.y)
+        );
   return { x, y };
+}
+
+function isFormControlTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+  return Boolean(target.closest('input, select, textarea'));
 }
 
 function MobileBranch({
@@ -524,18 +546,43 @@ export function FamilyTreeGraph({
   onAddGeneration,
 }: FamilyTreeGraphProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
-  const dragRef = useRef<{
+  const pointerDragRef = useRef<{
     readonly pointerId: number;
+    readonly startX: number;
+    readonly startY: number;
+    readonly startPanX: number;
+    readonly startPanY: number;
+    active: boolean;
+  } | null>(null);
+  const touchDragRef = useRef<{
+    readonly startX: number;
+    readonly startY: number;
+    readonly startPanX: number;
+    readonly startPanY: number;
+    readonly startedOnNode: boolean;
+    active: boolean;
+  } | null>(null);
+  const pinchRef = useRef<{
+    readonly startDistance: number;
+    readonly startZoom: number;
+    readonly worldX: number;
+    readonly worldY: number;
+  } | null>(null);
+  const lastBgTapRef = useRef<{
+    readonly time: number;
     readonly x: number;
     readonly y: number;
-    readonly panX: number;
-    readonly panY: number;
   } | null>(null);
+  const suppressClickUntilRef = useRef(0);
+  const lastViewportWidthRef = useRef(0);
   const isInitialFit = useRef(true);
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(zoom);
   zoomRef.current = zoom;
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  const panRef = useRef(pan);
+  panRef.current = pan;
+  const [isInteracting, setIsInteracting] = useState(false);
   const [isExtendedOpen, setIsExtendedOpen] = useState(false);
   const [openMobileBranches, setOpenMobileBranches] = useState<
     readonly FamilyBranchId[]
@@ -588,34 +635,105 @@ export function FamilyTreeGraph({
       ),
     [gender, depthRows, relationshipPaths, isExtendedOpen, expandedNodeKeys]
   );
+  const layoutRef = useRef(layout);
+  layoutRef.current = layout;
+
+  function applyTransform(
+    nextPan: { readonly x: number; readonly y: number },
+    nextZoom: number
+  ) {
+    panRef.current = nextPan;
+    zoomRef.current = nextZoom;
+    setZoom(nextZoom);
+    setPan(nextPan);
+  }
+
+  function getFittedZoomFor(
+    size: { readonly width: number; readonly height: number },
+    currentLayout: GenealogyLayout
+  ) {
+    const fittedZoom = Math.min(
+      1,
+      (size.width - 24) / currentLayout.width,
+      (size.height - 24) / currentLayout.height
+    );
+    return Math.max(MIN_ZOOM, fittedZoom);
+  }
 
   function fitToViewport() {
     const viewport = viewportRef.current;
-    if (!viewport) {
+    if (!viewport || viewport.clientWidth === 0 || viewport.clientHeight === 0) {
       return;
     }
+    const currentLayout = layoutRef.current;
     const size = {
       width: viewport.clientWidth,
       height: viewport.clientHeight,
     };
-    const fittedZoom = Math.min(
-      1,
-      (size.width - 24) / layout.width,
-      (size.height - 24) / layout.height
+    lastViewportWidthRef.current = size.width;
+    const nextZoom = getFittedZoomFor(size, currentLayout);
+    const nextPan = clampPan(
+      {
+        x: (size.width - currentLayout.width * nextZoom) / 2,
+        y: (size.height - currentLayout.height * nextZoom) / 2,
+      },
+      nextZoom,
+      size,
+      currentLayout
     );
-    const nextZoom = Math.max(0.2, fittedZoom);
-    setZoom(nextZoom);
-    setPan(
-      clampPan(
-        {
-          x: (size.width - layout.width * nextZoom) / 2,
-          y: (size.height - layout.height * nextZoom) / 2,
-        },
-        nextZoom,
-        size,
-        layout
-      )
+    applyTransform(nextPan, nextZoom);
+  }
+
+  function focusDeceasedAtReadableZoom() {
+    const viewport = viewportRef.current;
+    if (!viewport) {
+      return;
+    }
+    const currentLayout = layoutRef.current;
+    const size = {
+      width: viewport.clientWidth,
+      height: viewport.clientHeight,
+    };
+    const targetZoom = 1;
+    const nextPan = clampPan(
+      {
+        x: size.width / 2 - currentLayout.deceasedCenterX * targetZoom,
+        y: size.height / 2 - currentLayout.deceasedCenterY * targetZoom,
+      },
+      targetZoom,
+      size,
+      currentLayout
     );
+    applyTransform(nextPan, targetZoom);
+  }
+
+  function zoomAroundPoint(
+    nextZoomRaw: number,
+    viewportX: number,
+    viewportY: number
+  ) {
+    const viewport = viewportRef.current;
+    if (!viewport) {
+      return;
+    }
+    const currentLayout = layoutRef.current;
+    const currentZoom = zoomRef.current;
+    const currentPan = panRef.current;
+    const nextZoom = clampZoom(nextZoomRaw);
+    const size = {
+      width: viewport.clientWidth,
+      height: viewport.clientHeight,
+    };
+    const nextPan = clampPan(
+      {
+        x: viewportX - ((viewportX - currentPan.x) * nextZoom) / currentZoom,
+        y: viewportY - ((viewportY - currentPan.y) * nextZoom) / currentZoom,
+      },
+      nextZoom,
+      size,
+      currentLayout
+    );
+    applyTransform(nextPan, nextZoom);
   }
 
   useEffect(() => {
@@ -624,17 +742,18 @@ export function FamilyTreeGraph({
       return;
     }
     if (isInitialFit.current) {
+      lastViewportWidthRef.current = viewport.clientWidth;
       fitToViewport();
       isInitialFit.current = false;
     } else {
-      setPan((current) =>
-        clampPan(
-          current,
-          zoomRef.current,
-          { width: viewport.clientWidth, height: viewport.clientHeight },
-          layout
-        )
+      const clamped = clampPan(
+        panRef.current,
+        zoomRef.current,
+        { width: viewport.clientWidth, height: viewport.clientHeight },
+        layout
       );
+      panRef.current = clamped;
+      setPan(clamped);
     }
 
     let ignoreInitialResize = true;
@@ -643,25 +762,280 @@ export function FamilyTreeGraph({
         ignoreInitialResize = false;
         return;
       }
-      fitToViewport();
+      const width = viewport.clientWidth;
+      if (width === 0) {
+        return;
+      }
+      // Only re-fit on real width/orientation changes so iOS toolbar animations
+      // or panel expansions do not wipe out the user's current zoom & pan.
+      if (Math.abs(width - lastViewportWidthRef.current) > 48) {
+        lastViewportWidthRef.current = width;
+        fitToViewport();
+      } else {
+        const clamped = clampPan(
+          panRef.current,
+          zoomRef.current,
+          { width, height: viewport.clientHeight },
+          layoutRef.current
+        );
+        panRef.current = clamped;
+        setPan(clamped);
+      }
     });
     observer.observe(viewport);
     return () => observer.disconnect();
   }, [layout.width, layout.height]);
+
+  useEffect(() => {
+    const viewport = viewportRef.current;
+    if (!viewport) {
+      return;
+    }
+
+    function getSize() {
+      const el = viewportRef.current!;
+      return { width: el.clientWidth, height: el.clientHeight };
+    }
+
+    function startPinch(touches: TouchList) {
+      const rect = viewport!.getBoundingClientRect();
+      const t1 = touches[0]!;
+      const t2 = touches[1]!;
+      const midX = (t1.clientX + t2.clientX) / 2 - rect.left;
+      const midY = (t1.clientY + t2.clientY) / 2 - rect.top;
+      const distance = Math.max(
+        10,
+        Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
+      );
+      const currentZoom = zoomRef.current;
+      const currentPan = panRef.current;
+      pinchRef.current = {
+        startDistance: distance,
+        startZoom: currentZoom,
+        worldX: (midX - currentPan.x) / currentZoom,
+        worldY: (midY - currentPan.y) / currentZoom,
+      };
+      touchDragRef.current = null;
+      suppressClickUntilRef.current = Date.now() + 450;
+      setIsInteracting(true);
+    }
+
+    function handleTouchStart(event: TouchEvent) {
+      if (event.touches.length >= 2) {
+        event.preventDefault();
+        startPinch(event.touches);
+        return;
+      }
+      if (event.touches.length === 1) {
+        if (isFormControlTarget(event.target)) {
+          return;
+        }
+        const touch = event.touches[0]!;
+        const target = event.target instanceof Element ? event.target : null;
+        touchDragRef.current = {
+          startX: touch.clientX,
+          startY: touch.clientY,
+          startPanX: panRef.current.x,
+          startPanY: panRef.current.y,
+          startedOnNode: Boolean(target?.closest('[data-genealogy-node]')),
+          active: false,
+        };
+      }
+    }
+
+    function handleTouchMove(event: TouchEvent) {
+      if (event.touches.length >= 2) {
+        event.preventDefault();
+        if (!pinchRef.current) {
+          startPinch(event.touches);
+          return;
+        }
+        const rect = viewport!.getBoundingClientRect();
+        const t1 = event.touches[0]!;
+        const t2 = event.touches[1]!;
+        const midX = (t1.clientX + t2.clientX) / 2 - rect.left;
+        const midY = (t1.clientY + t2.clientY) / 2 - rect.top;
+        const distance = Math.max(
+          10,
+          Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
+        );
+        const nextZoom = clampZoom(
+          pinchRef.current.startZoom * (distance / pinchRef.current.startDistance)
+        );
+        const currentLayout = layoutRef.current;
+        const nextPan = clampPan(
+          {
+            x: midX - pinchRef.current.worldX * nextZoom,
+            y: midY - pinchRef.current.worldY * nextZoom,
+          },
+          nextZoom,
+          getSize(),
+          currentLayout
+        );
+        applyTransform(nextPan, nextZoom);
+        return;
+      }
+
+      const drag = touchDragRef.current;
+      if (event.touches.length === 1 && drag) {
+        const touch = event.touches[0]!;
+        const dx = touch.clientX - drag.startX;
+        const dy = touch.clientY - drag.startY;
+        if (!drag.active) {
+          if (Math.hypot(dx, dy) < DRAG_SLOP_PX) {
+            return;
+          }
+          drag.active = true;
+          suppressClickUntilRef.current = Date.now() + 450;
+          setIsInteracting(true);
+        }
+        event.preventDefault();
+        const currentLayout = layoutRef.current;
+        const currentZoom = zoomRef.current;
+        const nextPan = clampPan(
+          { x: drag.startPanX + dx, y: drag.startPanY + dy },
+          currentZoom,
+          getSize(),
+          currentLayout
+        );
+        applyTransform(nextPan, currentZoom);
+      }
+    }
+
+    function handleTouchEnd(event: TouchEvent) {
+      const wasPinching = pinchRef.current !== null;
+      if (event.touches.length < 2) {
+        pinchRef.current = null;
+      }
+      if (event.touches.length === 1) {
+        // Transition smoothly from two-finger pinch to single-finger pan.
+        const touch = event.touches[0]!;
+        touchDragRef.current = {
+          startX: touch.clientX,
+          startY: touch.clientY,
+          startPanX: panRef.current.x,
+          startPanY: panRef.current.y,
+          startedOnNode: false,
+          active: true,
+        };
+        suppressClickUntilRef.current = Date.now() + 350;
+        return;
+      }
+      if (event.touches.length === 0) {
+        const drag = touchDragRef.current;
+        touchDragRef.current = null;
+        setIsInteracting(false);
+        if (drag?.active || wasPinching) {
+          suppressClickUntilRef.current = Date.now() + 350;
+          return;
+        }
+        // Double-tap empty background to toggle zoomed detail vs overview.
+        if (drag && !drag.startedOnNode && event.changedTouches.length === 1) {
+          const touch = event.changedTouches[0]!;
+          const now = Date.now();
+          const lastTap = lastBgTapRef.current;
+          if (
+            lastTap &&
+            now - lastTap.time <= 320 &&
+            Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) <= 36
+          ) {
+            lastBgTapRef.current = null;
+            const rect = viewport!.getBoundingClientRect();
+            const fitZoom = getFittedZoomFor(getSize(), layoutRef.current);
+            if (zoomRef.current <= fitZoom * 1.15) {
+              const targetZoom = clampZoom(Math.max(1.0, fitZoom * 1.85));
+              zoomAroundPoint(
+                targetZoom,
+                touch.clientX - rect.left,
+                touch.clientY - rect.top
+              );
+            } else {
+              fitToViewport();
+            }
+          } else {
+            lastBgTapRef.current = {
+              time: now,
+              x: touch.clientX,
+              y: touch.clientY,
+            };
+          }
+        }
+      }
+    }
+
+    function handleGestureEvent(event: Event) {
+      event.preventDefault();
+    }
+
+    function handleWheel(event: WheelEvent) {
+      event.preventDefault();
+      if (event.ctrlKey) {
+        const rect = viewport!.getBoundingClientRect();
+        const factor = Math.exp(-event.deltaY * 0.008);
+        zoomAroundPoint(
+          zoomRef.current * factor,
+          event.clientX - rect.left,
+          event.clientY - rect.top
+        );
+        return;
+      }
+      const currentLayout = layoutRef.current;
+      const currentZoom = zoomRef.current;
+      const nextPan = clampPan(
+        {
+          x: panRef.current.x - event.deltaX,
+          y: panRef.current.y - event.deltaY,
+        },
+        currentZoom,
+        getSize(),
+        currentLayout
+      );
+      applyTransform(nextPan, currentZoom);
+    }
+
+    viewport.addEventListener('touchstart', handleTouchStart, {
+      passive: false,
+    });
+    viewport.addEventListener('touchmove', handleTouchMove, { passive: false });
+    viewport.addEventListener('touchend', handleTouchEnd);
+    viewport.addEventListener('touchcancel', handleTouchEnd);
+    viewport.addEventListener('gesturestart', handleGestureEvent, {
+      passive: false,
+    });
+    viewport.addEventListener('gesturechange', handleGestureEvent, {
+      passive: false,
+    });
+    viewport.addEventListener('gestureend', handleGestureEvent, {
+      passive: false,
+    });
+    viewport.addEventListener('wheel', handleWheel, { passive: false });
+
+    return () => {
+      viewport.removeEventListener('touchstart', handleTouchStart);
+      viewport.removeEventListener('touchmove', handleTouchMove);
+      viewport.removeEventListener('touchend', handleTouchEnd);
+      viewport.removeEventListener('touchcancel', handleTouchEnd);
+      viewport.removeEventListener('gesturestart', handleGestureEvent);
+      viewport.removeEventListener('gesturechange', handleGestureEvent);
+      viewport.removeEventListener('gestureend', handleGestureEvent);
+      viewport.removeEventListener('wheel', handleWheel);
+    };
+  }, []);
 
   function panBy(x: number, y: number) {
     const viewport = viewportRef.current;
     if (!viewport) {
       return;
     }
-    setPan((current) =>
-      clampPan(
-        { x: current.x + x, y: current.y + y },
-        zoom,
-        { width: viewport.clientWidth, height: viewport.clientHeight },
-        layout
-      )
+    const currentLayout = layoutRef.current;
+    const currentZoom = zoomRef.current;
+    const nextPan = clampPan(
+      { x: panRef.current.x + x, y: panRef.current.y + y },
+      currentZoom,
+      { width: viewport.clientWidth, height: viewport.clientHeight },
+      currentLayout
     );
+    applyTransform(nextPan, currentZoom);
   }
 
   function zoomBy(factor: number) {
@@ -669,62 +1043,75 @@ export function FamilyTreeGraph({
     if (!viewport) {
       return;
     }
-    const nextZoom = Math.max(0.2, Math.min(1.5, zoom * factor));
-    const center = {
-      x: viewport.clientWidth / 2,
-      y: viewport.clientHeight / 2,
-    };
-    const nextPan = {
-      x: center.x - ((center.x - pan.x) * nextZoom) / zoom,
-      y: center.y - ((center.y - pan.y) * nextZoom) / zoom,
-    };
-    setZoom(nextZoom);
-    setPan(
-      clampPan(
-        nextPan,
-        nextZoom,
-        { width: viewport.clientWidth, height: viewport.clientHeight },
-        layout
-      )
+    zoomAroundPoint(
+      zoomRef.current * factor,
+      viewport.clientWidth / 2,
+      viewport.clientHeight / 2
     );
   }
 
   function handlePointerDown(event: React.PointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest('[data-genealogy-node]')) {
+    if (event.pointerType === 'touch' || isFormControlTarget(event.target)) {
       return;
     }
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = {
+    if (event.button !== 0) {
+      return;
+    }
+    pointerDragRef.current = {
       pointerId: event.pointerId,
-      x: event.clientX,
-      y: event.clientY,
-      panX: pan.x,
-      panY: pan.y,
+      startX: event.clientX,
+      startY: event.clientY,
+      startPanX: panRef.current.x,
+      startPanY: panRef.current.y,
+      active: false,
     };
   }
 
   function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
-    const drag = dragRef.current;
+    if (event.pointerType === 'touch') {
+      return;
+    }
+    const drag = pointerDragRef.current;
     const viewport = viewportRef.current;
     if (!drag || drag.pointerId !== event.pointerId || !viewport) {
       return;
     }
-    setPan(
-      clampPan(
-        {
-          x: drag.panX + event.clientX - drag.x,
-          y: drag.panY + event.clientY - drag.y,
-        },
-        zoom,
-        { width: viewport.clientWidth, height: viewport.clientHeight },
-        layout
-      )
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    if (!drag.active) {
+      if (Math.hypot(dx, dy) < DRAG_SLOP_PX) {
+        return;
+      }
+      drag.active = true;
+      suppressClickUntilRef.current = Date.now() + 450;
+      setIsInteracting(true);
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // Ignore if capture is unsupported by this pointer event source.
+      }
+    }
+    const currentLayout = layoutRef.current;
+    const currentZoom = zoomRef.current;
+    const nextPan = clampPan(
+      { x: drag.startPanX + dx, y: drag.startPanY + dy },
+      currentZoom,
+      { width: viewport.clientWidth, height: viewport.clientHeight },
+      currentLayout
     );
+    applyTransform(nextPan, currentZoom);
   }
 
   function handlePointerEnd(event: React.PointerEvent<HTMLDivElement>) {
-    if (dragRef.current?.pointerId === event.pointerId) {
-      dragRef.current = null;
+    if (event.pointerType === 'touch') {
+      return;
+    }
+    if (pointerDragRef.current?.pointerId === event.pointerId) {
+      if (pointerDragRef.current.active) {
+        suppressClickUntilRef.current = Date.now() + 350;
+      }
+      pointerDragRef.current = null;
+      setIsInteracting(false);
     }
   }
 
@@ -897,7 +1284,7 @@ export function FamilyTreeGraph({
 
   function renderDesktopGenerationControls() {
     return (
-      <details className="hidden border-b border-ilf-olive/30 px-4 py-2 lg:block">
+      <details className="hidden border-b border-ilf-olive/30 px-4 py-2 md:block">
         <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-ilf-gold focus-visible:outline-2 focus-visible:outline-ilf-gold">
           Add another generation
         </summary>
@@ -1130,7 +1517,7 @@ export function FamilyTreeGraph({
     return (
       <section
         aria-label="Genealogy canvas"
-        className="hidden overflow-hidden border border-ilf-olive/40 bg-ilf-deep lg:block"
+        className="hidden overflow-hidden border border-ilf-olive/40 bg-ilf-deep md:block"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ilf-olive/30 px-3 py-2 sm:px-4">
           <div>
@@ -1138,20 +1525,20 @@ export function FamilyTreeGraph({
               Family relationships
             </h3>
             <p className="text-[10px] text-ilf-grey">
-              Connectors follow recorded parent, shared-parent, or spouse
-              relationships.
+              Drag anywhere with one finger to pan · Pinch with two fingers to
+              zoom.
             </p>
           </div>
           <div
             role="group"
             aria-label="Canvas controls"
-            className="flex shrink-0 items-center gap-0.5"
+            className="flex flex-wrap items-center gap-0.5"
           >
             <button
               type="button"
               aria-label="Pan canvas left"
               onClick={() => panBy(180, 0)}
-              className="flex size-10 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
             >
               ←
             </button>
@@ -1159,26 +1546,31 @@ export function FamilyTreeGraph({
               type="button"
               aria-label="Pan canvas up"
               onClick={() => panBy(0, 180)}
-              className="flex size-10 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
             >
               ↑
             </button>
             <button
               type="button"
               aria-label="Zoom out"
-              onClick={() => zoomBy(0.9)}
-              className="flex size-10 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+              onClick={() => zoomBy(0.85)}
+              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
             >
               −
             </button>
-            <span className="min-w-11 text-center text-[10px] tabular-nums text-ilf-grey">
+            <button
+              type="button"
+              aria-label="Zoom to 100% centered on Deceased"
+              onClick={focusDeceasedAtReadableZoom}
+              className="min-h-11 min-w-12 px-1.5 text-center text-xs font-medium tabular-nums text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+            >
               {Math.round(zoom * 100)}%
-            </span>
+            </button>
             <button
               type="button"
               aria-label="Zoom in"
-              onClick={() => zoomBy(1.1)}
-              className="flex size-10 items-center justify-center text-lg text-ilf-gold hover:bg-ilf-gold/10 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+              onClick={() => zoomBy(1.18)}
+              className="flex size-11 items-center justify-center text-lg text-ilf-gold hover:bg-ilf-gold/10 focus-visible:outline-2 focus-visible:outline-ilf-gold"
             >
               +
             </button>
@@ -1186,7 +1578,7 @@ export function FamilyTreeGraph({
               type="button"
               aria-label="Pan canvas down"
               onClick={() => panBy(0, -180)}
-              className="flex size-10 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
             >
               ↓
             </button>
@@ -1194,16 +1586,17 @@ export function FamilyTreeGraph({
               type="button"
               aria-label="Pan canvas right"
               onClick={() => panBy(-180, 0)}
-              className="flex size-10 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
             >
               →
             </button>
             <button
               type="button"
+              aria-label="Fit entire tree in view"
               onClick={fitToViewport}
-              className="min-h-10 px-2 text-[10px] font-medium text-ilf-gold hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:px-3"
+              className="min-h-11 border border-ilf-gold/40 px-3 text-xs font-medium text-ilf-gold hover:border-ilf-gold hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
             >
-              Reset View
+              Fit Tree
             </button>
           </div>
         </div>
@@ -1212,6 +1605,12 @@ export function FamilyTreeGraph({
           role="group"
           aria-label="Interactive genealogy map"
           tabIndex={0}
+          onClickCapture={(event) => {
+            if (Date.now() < suppressClickUntilRef.current) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
@@ -1224,17 +1623,23 @@ export function FamilyTreeGraph({
             if (event.key === 'ArrowRight') panBy(-80, 0);
             if (event.key === 'ArrowUp') panBy(0, 80);
             if (event.key === 'ArrowDown') panBy(0, -80);
-            if (event.key === '+' || event.key === '=') zoomBy(1.1);
-            if (event.key === '-') zoomBy(0.9);
+            if (event.key === '+' || event.key === '=') zoomBy(1.18);
+            if (event.key === '-') zoomBy(0.85);
           }}
-          className="relative h-[min(70vh,48rem)] min-h-[28rem] touch-none overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ilf-gold"
+          className={`relative h-[min(68dvh,50rem)] min-h-[26rem] select-none touch-none overscroll-none overflow-hidden [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ilf-gold ${
+            isInteracting ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
         >
           <div
-            className="absolute left-0 top-0 origin-top-left transition-transform duration-150 ease-out"
+            className={`absolute left-0 top-0 origin-top-left touch-none will-change-transform ${
+              isInteracting
+                ? 'transition-none'
+                : 'transition-transform duration-200 ease-out motion-reduce:transition-none'
+            }`}
             style={{
               width: layout.width,
               height: layout.height,
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
             }}
           >
             <MotionConfig reducedMotion="user">
@@ -1289,7 +1694,10 @@ export function FamilyTreeGraph({
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ilf-olive/30 px-4 py-2 text-[10px] text-ilf-grey">
-          <span>Drag the canvas or use the arrow controls to pan.</span>
+          <span>
+            1-finger drag to pan · 2-finger pinch to zoom · Double-tap canvas to
+            zoom · Tap % for 100%
+          </span>
           <span>
             Parentage · shared-parent lines · spouse relationship
           </span>
@@ -1332,7 +1740,7 @@ export function FamilyTreeGraph({
     return (
       <section
         aria-label="Expandable family tree"
-        className="space-y-3 lg:hidden"
+        className="space-y-3 md:hidden"
       >
         <div className="mx-auto max-w-md border-2 border-ilf-gold bg-ilf-deep p-5 text-center">
           <p
@@ -1523,7 +1931,7 @@ export function FamilyTreeGraph({
       {renderDesktopCanvas()}
       {renderDesktopGenerationControls()}
       {renderMobileTree()}
-      <div className="hidden lg:block">{renderExtendedDetails()}</div>
+      <div className="hidden md:block">{renderExtendedDetails()}</div>
       {renderUnclassifiedPaths()}
     </div>
   );
