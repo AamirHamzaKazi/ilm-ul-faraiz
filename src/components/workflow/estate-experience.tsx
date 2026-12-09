@@ -143,6 +143,7 @@ export function EstateExperience() {
   const [confirmReset, setConfirmReset] = useState(false);
   const [calculation, setCalculation] =
     useState<WorkflowCalculationOutcome | null>(null);
+  const [distributionRunId, setDistributionRunId] = useState(0);
   const [reportVisible, setReportVisible] = useState(false);
   const calculationPanelRef = useRef<HTMLDivElement>(null);
   const built = useMemo(() => buildDetailedEstateInput(form), [form]);
@@ -271,6 +272,7 @@ export function EstateExperience() {
       return;
     }
     setCalculation(calculateWorkflowDistribution(workflowDraft, result));
+    setDistributionRunId((current) => current + 1);
   }
 
   function addAsset() {
@@ -1223,7 +1225,10 @@ export function EstateExperience() {
           className={reportVisible ? 'hidden' : 'mx-auto max-w-[1440px] scroll-mt-24 px-4 pb-32 sm:px-6 lg:px-8 xl:px-10'}
         >
           {calculation.ok ? (
-            <DistributionWorkingModel result={calculation.result} />
+            <DistributionWorkingModel
+              key={distributionRunId}
+              result={calculation.result}
+            />
           ) : (
             <section
               aria-labelledby="calculation-error-heading"

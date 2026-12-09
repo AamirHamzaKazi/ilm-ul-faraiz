@@ -44,6 +44,8 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
       className={`${inter.variable} ${amiri.variable} ${playfair.variable}`}
     >
       <body className="min-h-screen antialiased">{children}</body>
