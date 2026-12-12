@@ -155,15 +155,15 @@ function getStatusClass(status: EligibilityTreeNode['status']): string {
     case 'ELIGIBLE_ASABAH':
     case 'ELIGIBLE_DUAL':
     case 'ELIGIBLE_RADD':
-      return 'text-ilf-gold';
+      return 'border border-ilf-gold/35 bg-ilf-gold/12 text-ilf-gold';
     case 'MAHJUB_NUQSAN':
     case 'SAFEGUARD_BLOCKED':
-      return 'text-ilf-ivory';
+      return 'border border-ilf-olive/45 bg-ilf-olive/15 text-ilf-ivory';
     case 'MAHJUB_HIRMAN':
     case 'MAHRUM':
-      return 'text-ilf-grey';
+      return 'border border-dashed border-ilf-olive/40 bg-ilf-midnight/60 text-ilf-grey';
     default:
-      return 'text-ilf-grey/70';
+      return 'text-ilf-grey/75';
   }
 }
 
@@ -219,21 +219,21 @@ function RelativeNode({
   return (
     <article
       data-genealogy-node={graphKey}
-      className={`relative flex w-full flex-col border bg-ilf-deep px-3 py-2.5 transition-[height] duration-300 ease-out ${
+      className={`relative flex w-full flex-col rounded-2xl border bg-ilf-deep px-3.5 py-3 transition-all duration-200 ease-out ${
         isMobileLayout ? 'min-h-[210px]' : 'h-full'
       } ${
         selected
-          ? 'border-ilf-gold'
+          ? 'border-ilf-gold shadow-sm ring-1 ring-ilf-gold/30'
           : node.status === 'MAHJUB_HIRMAN' || node.status === 'MAHRUM'
-            ? 'border-dashed border-ilf-olive'
-            : 'border-ilf-olive/40'
+            ? 'border-dashed border-ilf-olive/70'
+            : 'border-ilf-olive/35 hover:border-ilf-gold/50'
       }`}
     >
       <button
         type="button"
         onClick={() => onInspect(node, graphKey, displayLabel)}
         aria-pressed={selected}
-        className="min-h-11 w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+        className="min-h-11 w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
       >
         <span
           lang="ar"
@@ -242,7 +242,7 @@ function RelativeNode({
         >
           {node.arabicName}
         </span>
-        <span className="mt-1 block min-h-8 text-xs font-medium leading-snug text-ilf-ivory">
+        <span className="mt-1 block min-h-8 text-xs font-semibold leading-snug text-ilf-ivory">
           {displayName}
         </span>
         <span className="block truncate text-[10px] text-ilf-grey">
@@ -250,12 +250,12 @@ function RelativeNode({
         </span>
         {count > 0 ? (
           <span
-            className={`mt-1 block truncate text-[10px] font-medium ${getStatusClass(node.status)}`}
+            className={`mt-1.5 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-medium ${getStatusClass(node.status)}`}
           >
             {getStatusLabel(node.status)}
           </span>
         ) : definition.safeguardBlocker ? (
-          <span className="mt-1 block text-[10px] text-ilf-gold/80">
+          <span className="mt-1.5 inline-block rounded-full border border-ilf-gold/30 px-2 py-0.5 text-[10px] text-ilf-gold/85">
             Safeguard applies
           </span>
         ) : null}
@@ -264,16 +264,16 @@ function RelativeNode({
       <div
         role="group"
         aria-label={`${displayName} count`}
-        className="mt-auto flex min-h-11 items-center justify-between gap-1 border-t border-ilf-olive/25 pt-1.5"
+        className="mt-auto flex min-h-11 items-center justify-between gap-1 border-t border-ilf-olive/20 pt-1.5"
       >
-        <span className="text-[10px] text-ilf-grey">Living</span>
+        <span className="text-[10px] font-medium text-ilf-grey">Living</span>
         <div className="inline-flex items-center gap-0.5">
           <button
             type="button"
             aria-label={`Remove one ${displayName}`}
             onClick={() => onCountChange(node, count - 1)}
             disabled={count === 0 || (count === 1 && impedimentCount > 0)}
-            className="flex size-10 items-center justify-center rounded-full text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-lg text-ilf-ivory transition-all hover:bg-ilf-olive/20 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold disabled:cursor-not-allowed disabled:opacity-35"
           >
             −
           </button>
@@ -288,7 +288,7 @@ function RelativeNode({
             aria-label={`Add one ${displayName}`}
             onClick={() => onCountChange(node, count + 1)}
             disabled={count >= definition.maxCount}
-            className="flex size-10 items-center justify-center rounded-full text-lg text-ilf-gold hover:bg-ilf-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex size-10 cursor-pointer items-center justify-center rounded-full text-lg text-ilf-gold transition-all hover:bg-ilf-gold/15 active:scale-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold disabled:cursor-not-allowed disabled:opacity-35"
           >
             +
           </button>
@@ -346,7 +346,7 @@ function RelativeNode({
                             : Number(event.currentTarget.value)
                         )
                       }
-                      className="min-h-9 w-14 border border-ilf-olive/50 bg-ilf-midnight px-1 text-center text-xs tabular-nums text-ilf-ivory focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
+                      className="min-h-9 w-14 rounded-lg border border-ilf-olive/45 bg-ilf-midnight px-1 text-center text-xs tabular-nums text-ilf-ivory focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
                     />
                   </label>
                 ))}
@@ -373,7 +373,7 @@ function DeceasedNode({
       data-genealogy-node="deceased"
       data-deceased-gender={gender}
       aria-label={`Deceased, ${gender}, ${selectedCount} living relatives recorded`}
-      className="flex h-full w-full flex-col justify-center border-2 border-ilf-gold bg-ilf-deep px-4 py-3 text-center shadow-[0_0_0_6px_rgba(240,213,138,0.06)]"
+      className="flex h-full w-full flex-col justify-center rounded-2xl border-2 border-ilf-gold bg-ilf-deep px-4 py-3 text-center shadow-sm ring-4 ring-ilf-gold/10"
     >
       <span
         lang="ar"
@@ -385,7 +385,7 @@ function DeceasedNode({
       <span className="mt-1 text-lg font-semibold text-ilf-ivory">
         Deceased
       </span>
-      <span className="mt-1 text-xs font-medium capitalize text-ilf-gold">
+      <span className="mt-1 inline-block self-center rounded-full bg-ilf-gold/12 px-2.5 py-0.5 text-[11px] font-medium capitalize text-ilf-gold">
         {gender}
       </span>
       {estateLabel ? (
@@ -393,7 +393,7 @@ function DeceasedNode({
           {estateLabel}
         </span>
       ) : null}
-      <span className="mt-2 border-t border-ilf-olive/30 pt-2 text-xs text-ilf-grey">
+      <span className="mt-2 border-t border-ilf-olive/25 pt-2 text-xs text-ilf-grey">
         {selectedCount} living {selectedCount === 1 ? 'relative' : 'relatives'}{' '}
         recorded
       </span>
@@ -406,7 +406,7 @@ function LineageNode({ node }: { readonly node: PositionedGenealogyNode }) {
     <div
       data-genealogy-node={node.key}
       aria-label={node.label}
-      className="flex h-full w-full items-center justify-center border border-dashed border-ilf-olive/70 bg-ilf-midnight px-3 py-2 text-center text-xs font-medium leading-snug text-ilf-grey"
+      className="flex h-full w-full items-center justify-center rounded-xl border border-dashed border-ilf-olive/60 bg-ilf-midnight px-3 py-2 text-center text-xs font-medium leading-snug text-ilf-grey"
     >
       {node.label}
     </div>
@@ -486,6 +486,7 @@ function isFormControlTarget(target: EventTarget | null): boolean {
 function MobileBranch({
   title,
   description,
+  selectedCount = 0,
   children,
   defaultOpen = false,
   open,
@@ -493,6 +494,7 @@ function MobileBranch({
 }: {
   readonly title: string;
   readonly description?: string;
+  readonly selectedCount?: number;
   readonly children: React.ReactNode;
   readonly defaultOpen?: boolean;
   readonly open?: boolean;
@@ -511,24 +513,67 @@ function MobileBranch({
         }
         onToggle?.(nextOpen);
       }}
-      className="border-l-2 border-ilf-olive/60 pl-4"
+      className="group rounded-2xl border border-ilf-olive/30 bg-ilf-deep/85 px-4 transition-colors open:border-ilf-gold/45"
     >
-      <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-3 text-sm font-semibold text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold">
-        <span>
-          {title}
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-2">
+            <span>{title}</span>
+            {selectedCount > 0 ? (
+              <span className="rounded-full bg-ilf-gold/15 px-2 py-0.5 text-[10px] font-semibold text-ilf-gold">
+                {selectedCount} added
+              </span>
+            ) : null}
+          </span>
           {description ? (
             <span className="mt-1 block text-xs font-normal text-ilf-grey">
               {description}
             </span>
           ) : null}
         </span>
-        <span aria-hidden="true" className="text-lg text-ilf-gold">
+        <span
+          aria-hidden="true"
+          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-ilf-olive/40 text-base text-ilf-gold transition-transform duration-200 group-open:rotate-45"
+        >
           +
         </span>
       </summary>
-      <div className="space-y-4 pb-4">{children}</div>
+      <div className="space-y-4 border-t border-ilf-olive/20 pb-4 pt-3">{children}</div>
     </details>
   );
+}
+
+function getHighlightedEdgeIds(
+  selectedNodeKey: string | null,
+  layout: GenealogyLayout
+): ReadonlySet<string> {
+  if (!selectedNodeKey) {
+    return new Set();
+  }
+  const highlighted = new Set<string>();
+  const frontier = new Set<string>([selectedNodeKey]);
+  const visited = new Set<string>([selectedNodeKey]);
+
+  for (let hop = 0; hop < 4 && frontier.size > 0; hop++) {
+    const next = new Set<string>();
+    for (const edge of layout.edges) {
+      if (frontier.has(edge.targetKey)) {
+        highlighted.add(edge.id);
+        if (!visited.has(edge.sourceKey) && edge.sourceKey !== 'deceased') {
+          visited.add(edge.sourceKey);
+          next.add(edge.sourceKey);
+        }
+      }
+      if (hop === 0 && edge.sourceKey === selectedNodeKey) {
+        highlighted.add(edge.id);
+      }
+    }
+    frontier.clear();
+    for (const key of next) {
+      frontier.add(key);
+    }
+  }
+  return highlighted;
 }
 
 export function FamilyTreeGraph({
@@ -1284,9 +1329,9 @@ export function FamilyTreeGraph({
 
   function renderDesktopGenerationControls() {
     return (
-      <details className="hidden border-b border-ilf-olive/30 px-4 py-2 md:block">
-        <summary className="min-h-11 cursor-pointer py-3 text-xs font-semibold text-ilf-gold focus-visible:outline-2 focus-visible:outline-ilf-gold">
-          Add another generation
+      <details className="hidden rounded-2xl border border-ilf-olive/30 bg-ilf-deep/75 px-4 py-2 md:block">
+        <summary className="min-h-11 cursor-pointer py-2.5 text-xs font-semibold text-ilf-gold focus-visible:outline-2 focus-visible:outline-ilf-gold">
+          + Add another generation
         </summary>
         <div className="grid gap-4 pb-3 sm:grid-cols-2 xl:grid-cols-3">
           <div>
@@ -1361,7 +1406,7 @@ export function FamilyTreeGraph({
     return (
       <section
         aria-label="Unclassified family pathways"
-        className="space-y-3 border border-dashed border-ilf-gold/50 p-4"
+        className="space-y-3 rounded-2xl border border-dashed border-ilf-gold/50 p-4"
       >
         <h3 className="text-sm font-semibold text-ilf-gold">
           Path not yet specified
@@ -1410,7 +1455,7 @@ export function FamilyTreeGraph({
     return (
       <section
         aria-label="Non-genealogical claimants"
-        className="space-y-3 border border-dashed border-ilf-olive/50 p-4"
+        className="space-y-3 rounded-2xl border border-dashed border-ilf-olive/50 p-4"
       >
         <div>
           <h3 className="text-sm font-semibold text-ilf-ivory">
@@ -1449,16 +1494,19 @@ export function FamilyTreeGraph({
       <details
         open={isExtendedOpen}
         onToggle={(event) => setIsExtendedOpen(event.currentTarget.open)}
-        className="border-t border-ilf-olive/30 pt-2"
+        className="group rounded-2xl border border-ilf-olive/30 bg-ilf-deep/75 px-4 py-1"
       >
-        <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-3 text-sm font-semibold text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
           <span>
             Extended family
             <span className="mt-1 block text-xs font-normal text-ilf-grey">
               Nephews, uncles, cousins, distant kindred and other claimants
             </span>
           </span>
-          <span aria-hidden="true" className="text-lg text-ilf-gold">
+          <span
+            aria-hidden="true"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full border border-ilf-olive/40 text-base text-ilf-gold transition-transform duration-200 group-open:rotate-45"
+          >
             +
           </span>
         </summary>
@@ -1514,91 +1562,25 @@ export function FamilyTreeGraph({
         )
         .map((node) => node.key)
     );
+    const highlightedEdges = getHighlightedEdgeIds(selectedNodeKey, layout);
+
     return (
       <section
         aria-label="Genealogy canvas"
-        className="hidden overflow-hidden border border-ilf-olive/40 bg-ilf-deep md:block"
+        className="hidden overflow-hidden rounded-2xl border border-ilf-olive/35 bg-ilf-deep md:block"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ilf-olive/30 px-3 py-2 sm:px-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ilf-olive/25 px-4 py-2.5">
           <div>
             <h3 className="text-sm font-semibold text-ilf-ivory">
               Family relationships
             </h3>
-            <p className="text-[10px] text-ilf-grey">
-              Drag anywhere with one finger to pan · Pinch with two fingers to
-              zoom.
+            <p className="text-[11px] text-ilf-grey">
+              Drag with one finger to pan · Pinch with two fingers to zoom · Tap any relative to trace lineage
             </p>
           </div>
-          <div
-            role="group"
-            aria-label="Canvas controls"
-            className="flex flex-wrap items-center gap-0.5"
-          >
-            <button
-              type="button"
-              aria-label="Pan canvas left"
-              onClick={() => panBy(180, 0)}
-              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              aria-label="Pan canvas up"
-              onClick={() => panBy(0, 180)}
-              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
-            >
-              ↑
-            </button>
-            <button
-              type="button"
-              aria-label="Zoom out"
-              onClick={() => zoomBy(0.85)}
-              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              aria-label="Zoom to 100% centered on Deceased"
-              onClick={focusDeceasedAtReadableZoom}
-              className="min-h-11 min-w-12 px-1.5 text-center text-xs font-medium tabular-nums text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button
-              type="button"
-              aria-label="Zoom in"
-              onClick={() => zoomBy(1.18)}
-              className="flex size-11 items-center justify-center text-lg text-ilf-gold hover:bg-ilf-gold/10 focus-visible:outline-2 focus-visible:outline-ilf-gold"
-            >
-              +
-            </button>
-            <button
-              type="button"
-              aria-label="Pan canvas down"
-              onClick={() => panBy(0, -180)}
-              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
-            >
-              ↓
-            </button>
-            <button
-              type="button"
-              aria-label="Pan canvas right"
-              onClick={() => panBy(-180, 0)}
-              className="flex size-11 items-center justify-center text-lg text-ilf-ivory hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
-            >
-              →
-            </button>
-            <button
-              type="button"
-              aria-label="Fit entire tree in view"
-              onClick={fitToViewport}
-              className="min-h-11 border border-ilf-gold/40 px-3 text-xs font-medium text-ilf-gold hover:border-ilf-gold hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-            >
-              Fit Tree
-            </button>
-          </div>
+          <span className="hidden rounded-full border border-ilf-olive/30 px-2.5 py-0.5 text-[10px] font-medium text-ilf-grey lg:inline-block">
+            {Math.round(zoom * 100)}% zoom
+          </span>
         </div>
         <div
           ref={viewportRef}
@@ -1626,7 +1608,7 @@ export function FamilyTreeGraph({
             if (event.key === '+' || event.key === '=') zoomBy(1.18);
             if (event.key === '-') zoomBy(0.85);
           }}
-          className={`relative h-[min(68dvh,50rem)] min-h-[26rem] select-none touch-none overscroll-none overflow-hidden [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ilf-gold ${
+          className={`relative h-[min(70dvh,52rem)] min-h-[27rem] select-none touch-none overscroll-none overflow-hidden [-webkit-touch-callout:none] [-webkit-user-select:none] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ilf-gold ${
             isInteracting ? 'cursor-grabbing' : 'cursor-grab'
           }`}
         >
@@ -1650,53 +1632,143 @@ export function FamilyTreeGraph({
                 height={layout.height}
                 viewBox={`0 0 ${layout.width} ${layout.height}`}
               >
-                {layout.edges.map((edge) => (
-                  <motion.path
-                    key={edge.id}
-                    data-source={edge.sourceKey}
-                    data-target={edge.targetKey}
-                    data-relationship={edge.kind}
-                    initial={false}
-                    animate={{ d: getConnectorPath(edge, layout) }}
-                    transition={{
-                      duration: 0.3,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    fill="none"
-                    stroke={
-                      edge.kind === 'spouse'
-                        ? 'var(--ilf-gold)'
-                        : edge.kind === 'sibling'
-                          ? 'var(--ilf-grey)'
-                          : activeKeys.has(edge.sourceKey) ||
-                              activeKeys.has(edge.targetKey)
-                            ? 'var(--ilf-gold)'
-                            : 'var(--ilf-olive)'
-                    }
-                    strokeOpacity={
-                      edge.kind === 'parent-child' &&
-                      (activeKeys.has(edge.sourceKey) ||
-                        activeKeys.has(edge.targetKey))
-                        ? 0.85
-                        : 0.6
-                    }
-                    strokeWidth={edge.kind === 'spouse' ? 2.5 : 2}
-                    strokeDasharray={edge.kind === 'sibling' ? '5 5' : undefined}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  >
-                    <title>{edge.label}</title>
-                  </motion.path>
-                ))}
+                {layout.edges.map((edge) => {
+                  const isTraced = highlightedEdges.has(edge.id);
+                  const isActive =
+                    isTraced ||
+                    edge.kind === 'spouse' ||
+                    activeKeys.has(edge.sourceKey) ||
+                    activeKeys.has(edge.targetKey);
+                  return (
+                    <motion.path
+                      key={edge.id}
+                      data-source={edge.sourceKey}
+                      data-target={edge.targetKey}
+                      data-relationship={edge.kind}
+                      initial={false}
+                      animate={{ d: getConnectorPath(edge, layout) }}
+                      transition={{
+                        duration: 0.3,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      fill="none"
+                      stroke={
+                        isTraced || edge.kind === 'spouse'
+                          ? 'var(--ilf-gold)'
+                          : edge.kind === 'sibling'
+                            ? 'var(--ilf-grey)'
+                            : activeKeys.has(edge.sourceKey) ||
+                                activeKeys.has(edge.targetKey)
+                              ? 'var(--ilf-gold)'
+                              : 'var(--ilf-olive)'
+                      }
+                      strokeOpacity={
+                        isTraced
+                          ? 1
+                          : edge.kind === 'parent-child' && isActive
+                            ? 0.85
+                            : 0.55
+                      }
+                      strokeWidth={isTraced ? 3 : edge.kind === 'spouse' ? 2.5 : 2}
+                      strokeDasharray={edge.kind === 'sibling' ? '5 5' : undefined}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <title>{edge.label}</title>
+                    </motion.path>
+                  );
+                })}
               </svg>
             </MotionConfig>
             {layout.nodes.map(renderGraphNode)}
           </div>
+
+          {/* Floating Apple Maps-style pan controls */}
+          <div
+            role="group"
+            aria-label="Pan controls"
+            data-genealogy-node="controls-pan"
+            className="ilf-floating-bar absolute bottom-3 left-3 z-20 hidden items-center gap-0.5 rounded-full p-1 sm:flex"
+          >
+            <button
+              type="button"
+              aria-label="Pan canvas left"
+              onClick={() => panBy(180, 0)}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full text-sm text-ilf-ivory transition-colors hover:bg-ilf-olive/20 active:scale-90 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Pan canvas up"
+              onClick={() => panBy(0, 180)}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full text-sm text-ilf-ivory transition-colors hover:bg-ilf-olive/20 active:scale-90 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              aria-label="Pan canvas down"
+              onClick={() => panBy(0, -180)}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full text-sm text-ilf-ivory transition-colors hover:bg-ilf-olive/20 active:scale-90 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              aria-label="Pan canvas right"
+              onClick={() => panBy(-180, 0)}
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full text-sm text-ilf-ivory transition-colors hover:bg-ilf-olive/20 active:scale-90 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+            >
+              →
+            </button>
+          </div>
+
+          {/* Floating Apple Maps-style zoom & fit controls */}
+          <div
+            role="group"
+            aria-label="Canvas zoom controls"
+            data-genealogy-node="controls-zoom"
+            className="ilf-floating-bar absolute bottom-3 right-3 z-20 flex items-center gap-0.5 rounded-full p-1"
+          >
+            <button
+              type="button"
+              aria-label="Zoom out"
+              onClick={() => zoomBy(0.85)}
+              className="flex size-10 cursor-pointer items-center justify-center rounded-full text-base text-ilf-ivory transition-colors hover:bg-ilf-olive/20 active:scale-90 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom to 100% centered on Deceased"
+              onClick={focusDeceasedAtReadableZoom}
+              className="min-h-10 min-w-12 cursor-pointer rounded-full px-2 text-center text-xs font-medium tabular-nums text-ilf-ivory transition-colors hover:bg-ilf-olive/20 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+            >
+              {Math.round(zoom * 100)}%
+            </button>
+            <button
+              type="button"
+              aria-label="Zoom in"
+              onClick={() => zoomBy(1.18)}
+              className="flex size-10 cursor-pointer items-center justify-center rounded-full text-base text-ilf-gold transition-colors hover:bg-ilf-gold/15 active:scale-90 focus-visible:outline-2 focus-visible:outline-ilf-gold"
+            >
+              +
+            </button>
+            <span aria-hidden="true" className="mx-0.5 h-5 w-px bg-ilf-olive/30" />
+            <button
+              type="button"
+              aria-label="Fit entire tree in view"
+              onClick={fitToViewport}
+              className="min-h-10 cursor-pointer rounded-full bg-ilf-gold/15 px-3 text-xs font-semibold text-ilf-gold transition-all hover:bg-ilf-gold hover:text-ilf-deep active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ilf-gold"
+            >
+              Fit
+            </button>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ilf-olive/30 px-4 py-2 text-[10px] text-ilf-grey">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-ilf-olive/25 px-4 py-2 text-[10px] text-ilf-grey">
           <span>
-            1-finger drag to pan · 2-finger pinch to zoom · Double-tap canvas to
-            zoom · Tap % for 100%
+            Double-tap background to toggle zoom · Tap % for 100% view
           </span>
           <span>
             Parentage · shared-parent lines · spouse relationship
@@ -1704,6 +1776,21 @@ export function FamilyTreeGraph({
         </div>
       </section>
     );
+  }
+
+  function getBranchCount(branches: readonly FamilyBranchId[]): number {
+    return layout.nodes
+      .filter(
+        (node) =>
+          node.kind === 'relative' &&
+          node.branch &&
+          branches.includes(node.branch)
+      )
+      .reduce(
+        (sum, node) =>
+          sum + getGenealogyNodeCount(node, snapshot, relationshipPaths),
+        0
+      );
   }
 
   function renderMobileBranch(
@@ -1721,6 +1808,7 @@ export function FamilyTreeGraph({
         key={branch}
         title={title}
         description={description}
+        selectedCount={getBranchCount([branch])}
         defaultOpen={defaultOpen}
         open={controlledOpen}
         onToggle={
@@ -1729,20 +1817,30 @@ export function FamilyTreeGraph({
             : (open) => setMobileBranchOpen(branch, open)
         }
       >
-        <div className="space-y-3 border-l border-ilf-olive/50 pl-3">
-          {nodes.map(renderMobileNode)}
-        </div>
+        <div className="space-y-3">{nodes.map(renderMobileNode)}</div>
       </MobileBranch>
     );
   }
 
   function renderMobileTree() {
+    const childCount = getBranchCount([
+      'children',
+      'sons-line',
+      'daughters-line',
+    ]);
+    const extendedCount = getBranchCount([
+      'nephews',
+      'paternal-uncles',
+      'cousins',
+      'distant-kindred',
+    ]);
+
     return (
       <section
         aria-label="Expandable family tree"
         className="space-y-3 md:hidden"
       >
-        <div className="mx-auto max-w-md border-2 border-ilf-gold bg-ilf-deep p-5 text-center">
+        <div className="mx-auto max-w-md rounded-2xl border-2 border-ilf-gold/80 bg-ilf-deep p-5 text-center shadow-xs ring-4 ring-ilf-gold/10">
           <p
             lang="ar"
             dir="rtl"
@@ -1753,25 +1851,26 @@ export function FamilyTreeGraph({
           <h3 className="mt-1 text-xl font-semibold text-ilf-ivory">
             Deceased · {gender === 'male' ? 'Male' : 'Female'}
           </h3>
-          <p className="mt-2 text-sm text-ilf-grey">
+          <p className="mt-2 inline-block rounded-full bg-ilf-gold/12 px-3 py-0.5 text-xs font-medium text-ilf-gold">
             {selectedCount} living{' '}
             {selectedCount === 1 ? 'relative' : 'relatives'} recorded
           </p>
           {estateLabel ? (
-            <p className="mt-1 text-xs text-ilf-grey">{estateLabel}</p>
+            <p className="mt-1.5 text-xs text-ilf-grey">{estateLabel}</p>
           ) : null}
         </div>
         <div
           aria-hidden="true"
-          className="mx-auto h-6 w-px bg-ilf-gold/70"
+          className="mx-auto h-5 w-px bg-ilf-gold/60"
         />
-        <div className="space-y-3 border-l-2 border-ilf-gold/50 pl-4">
+        <div className="space-y-3">
           <MobileBranch
             title="Maternal lineage"
             description="Maternal grandparents are the parents of the mother."
+            selectedCount={getBranchCount(['maternal'])}
             defaultOpen
           >
-            <div className="space-y-3 border-l border-ilf-olive/50 pl-3">
+            <div className="space-y-3">
               {renderBranch('maternal')}
               {renderGenerationButtons([
                 { heirId: 'maternal_grandfather', label: 'maternal grandfather' },
@@ -1782,9 +1881,10 @@ export function FamilyTreeGraph({
           <MobileBranch
             title="Paternal lineage"
             description="Paternal grandparents are the parents of the father."
+            selectedCount={getBranchCount(['paternal'])}
             defaultOpen
           >
-            <div className="space-y-3 border-l border-ilf-olive/50 pl-3">
+            <div className="space-y-3">
               {renderBranch('paternal')}
               {renderGenerationButtons([
                 { heirId: 'paternal_grandfather', label: 'paternal grandfather' },
@@ -1803,35 +1903,33 @@ export function FamilyTreeGraph({
           <MobileBranch
             title="Full siblings"
             description="Share both mother and father with the deceased."
+            selectedCount={getBranchCount(['full-siblings'])}
           >
-            <div className="space-y-3 border-l border-ilf-olive/50 pl-3">
-              {renderBranch('full-siblings')}
-            </div>
+            <div className="space-y-3">{renderBranch('full-siblings')}</div>
           </MobileBranch>
           <MobileBranch
             title="Paternal siblings"
             description="Share the father with the deceased."
+            selectedCount={getBranchCount(['paternal-siblings'])}
           >
-            <div className="space-y-3 border-l border-ilf-olive/50 pl-3">
-              {renderBranch('paternal-siblings')}
-            </div>
+            <div className="space-y-3">{renderBranch('paternal-siblings')}</div>
           </MobileBranch>
           <MobileBranch
             title="Maternal siblings"
             description="Share the mother with the deceased."
+            selectedCount={getBranchCount(['maternal-siblings'])}
           >
-            <div className="space-y-3 border-l border-ilf-olive/50 pl-3">
-              {renderBranch('maternal-siblings')}
-            </div>
+            <div className="space-y-3">{renderBranch('maternal-siblings')}</div>
           </MobileBranch>
           <MobileBranch
             title="Children and descendants"
             description="Children connect to the deceased; further generations connect through their selected line."
+            selectedCount={childCount}
             defaultOpen
           >
-            <div className="space-y-3 border-l border-ilf-olive/50 pl-3">
+            <div className="space-y-3">
               {renderBranch('children')}
-              <div className="border-l border-ilf-olive/50 pl-3">
+              <div className="border-l-2 border-ilf-olive/40 pl-3">
                 <p className="mb-2 text-xs font-medium text-ilf-grey">
                   Descendants through a son
                 </p>
@@ -1847,7 +1945,7 @@ export function FamilyTreeGraph({
                   </button>
                 ))}
               </div>
-              <div className="border-l border-ilf-olive/50 pl-3">
+              <div className="border-l-2 border-ilf-olive/40 pl-3">
                 <p className="mb-2 text-xs font-medium text-ilf-grey">
                   Descendants through a daughter · scholarly review
                 </p>
@@ -1867,6 +1965,7 @@ export function FamilyTreeGraph({
           <MobileBranch
             title="Extended family"
             description="Nephews, uncles, cousins and distant kindred."
+            selectedCount={extendedCount}
             open={isExtendedOpen}
             onToggle={setIsExtendedOpen}
           >

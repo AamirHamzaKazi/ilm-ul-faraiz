@@ -9,6 +9,11 @@
   --ilf-olive: #7f806f;
   --ilf-grey: #a5a69d;
   --ilf-pattern-opacity: 0.03;
+  --ilf-glass: rgba(27, 34, 41, 0.78);
+  --ilf-glass-border: rgba(240, 213, 138, 0.18);
+  --ilf-shadow-float: 0 14px 36px -10px rgba(0, 0, 0, 0.55),
+    0 1px 0 0 rgba(255, 255, 255, 0.06) inset;
+  --ilf-halo: rgba(240, 213, 138, 0.08);
   --background: var(--ilf-midnight);
   --foreground: var(--ilf-ivory);
   color-scheme: dark;
@@ -22,6 +27,11 @@
   --ilf-olive: #6f705f;
   --ilf-grey: #525962;
   --ilf-pattern-opacity: 0.065;
+  --ilf-glass: rgba(253, 251, 245, 0.84);
+  --ilf-glass-border: rgba(135, 100, 24, 0.22);
+  --ilf-shadow-float: 0 14px 36px -10px rgba(27, 34, 41, 0.14),
+    0 1px 0 0 rgba(255, 255, 255, 0.9) inset;
+  --ilf-halo: rgba(135, 100, 24, 0.07);
   --background: var(--ilf-midnight);
   --foreground: var(--ilf-ivory);
   color-scheme: light;
@@ -38,6 +48,8 @@
 
 html {
   scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ilf-olive) transparent;
 }
 
 body {
@@ -45,6 +57,18 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+.ilf-floating-bar {
+  background-color: var(--ilf-glass);
+  border: 1px solid var(--ilf-glass-border);
+  box-shadow: var(--ilf-shadow-float);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+.ilf-ambient-halo {
+  background: radial-gradient(ellipse at center, var(--ilf-halo) 0%, transparent 68%);
 }
 
 .ilf-pattern-stroke {

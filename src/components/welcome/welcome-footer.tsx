@@ -7,7 +7,7 @@ import { ESTATE_FORM_DRAFT_KEY } from '@/components/workflow/estate-form-state';
 import { SESSION_DRAFT_KEY } from '@/components/workflow/workflow-draft';
 
 const footerLink =
-  'inline-flex min-h-11 items-center text-ilf-grey transition-colors duration-150 hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold';
+  'inline-flex min-h-11 items-center rounded-full px-3 text-ilf-grey transition-colors duration-150 hover:bg-ilf-ivory/5 hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold';
 
 export function WelcomeFooter() {
   const router = useRouter();
@@ -37,7 +37,7 @@ export function WelcomeFooter() {
               علم الفرائض
             </span>
           </p>
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5">
+          <nav aria-label="Footer" className="-mx-3 flex flex-wrap items-center gap-x-1">
             <Link href="/methodology" className={footerLink}>
               Methodology &amp; Sources
             </Link>

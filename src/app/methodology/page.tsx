@@ -5,8 +5,7 @@ import {
   HADITH_FOUNDATION_ENTRIES,
   QURANIC_FOUNDATION_VERSES,
 } from '@/modules/islamic-evidence';
-import { EightFoldStar } from '@/components/welcome/geometric-pattern';
-import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { FloatingHeaderShell } from '@/components/layout/floating-header';
 import { WelcomeFooter } from '@/components/welcome/welcome-footer';
 
 export const metadata: Metadata = {
@@ -74,42 +73,27 @@ const CLASSICAL_TEXTS = [
 export default function MethodologyPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-ilf-midnight text-ilf-ivory">
-      <header className="border-b border-ilf-olive/30 bg-ilf-deep">
-        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-5 py-4 md:px-8 xl:px-10">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-          >
-            <EightFoldStar className="size-6 shrink-0" />
-            <span>
-              <span className="block text-sm font-semibold tracking-[0.18em] text-ilf-ivory">
-                ILM-UL-FARAIZ
-              </span>
-              <span className="block text-xs text-ilf-grey">
-                Methodology &amp; Sources
-              </span>
-            </span>
-          </Link>
-
-          <nav aria-label="Primary" className="flex flex-wrap items-center gap-4">
+      <FloatingHeaderShell
+        subtitle="Methodology & Sources"
+        rightSlot={
+          <>
             <Link
               href="/samples"
-              className="inline-flex min-h-11 items-center text-sm text-ilf-ivory transition-colors hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+              className="hidden min-h-10 items-center rounded-full px-3 text-xs font-medium text-ilf-ivory/90 transition-colors hover:bg-ilf-olive/15 hover:text-ilf-gold sm:inline-flex"
             >
               Sample Cases
             </Link>
             <Link
               href="/start"
-              className="inline-flex min-h-11 items-center bg-ilf-gold px-5 text-sm font-semibold text-ilf-deep transition-colors hover:bg-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+              className="inline-flex min-h-10 items-center rounded-full bg-ilf-gold px-4 text-xs font-semibold text-ilf-deep transition-all hover:bg-ilf-ivory active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
             >
-              Begin Calculation →
+              Begin →
             </Link>
-            <ThemeToggle />
-          </nav>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      <main className="mx-auto w-full max-w-[1040px] flex-1 space-y-14 px-5 py-12 md:px-8 md:py-16">
+      <main className="mx-auto w-full max-w-[1040px] flex-1 space-y-12 px-4 py-10 sm:px-6 md:px-8 md:py-14">
         <section className="space-y-4 border-b border-ilf-olive/30 pb-10">
           <p className="text-xs font-semibold tracking-[0.18em] text-ilf-gold uppercase">
             Jurisprudential Basis &amp; Verification
@@ -129,7 +113,7 @@ export default function MethodologyPage() {
 
           <div
             role="note"
-            className="mt-6 border border-ilf-gold/50 bg-ilf-deep p-5 text-sm leading-relaxed text-ilf-ivory"
+            className="mt-6 rounded-2xl border border-ilf-gold/45 bg-ilf-deep p-5 text-sm leading-relaxed text-ilf-ivory"
           >
             <p className="font-semibold text-ilf-gold">
               Educational Scope &amp; Scholarly Review Notice
@@ -166,7 +150,7 @@ export default function MethodologyPage() {
             {QURANIC_FOUNDATION_VERSES.map((verse) => (
               <article
                 key={verse.ruleId}
-                className="border border-ilf-olive/35 bg-ilf-deep p-6"
+                className="rounded-2xl border border-ilf-olive/30 bg-ilf-deep p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-ilf-olive/25 pb-3">
                   <h3 className="font-display text-xl font-medium text-ilf-ivory">
@@ -239,7 +223,7 @@ export default function MethodologyPage() {
             {HADITH_FOUNDATION_ENTRIES.map((entry) => (
               <article
                 key={entry.ruleId}
-                className="flex flex-col justify-between border border-ilf-olive/35 bg-ilf-deep p-5"
+                className="flex flex-col justify-between rounded-2xl border border-ilf-olive/30 bg-ilf-deep p-5"
               >
                 <div>
                   <div className="flex items-baseline justify-between gap-2">
@@ -301,7 +285,7 @@ export default function MethodologyPage() {
             {TARIKAH_STAGES.map((stage) => (
               <li
                 key={stage.step}
-                className="flex gap-4 border border-ilf-olive/35 bg-ilf-deep p-5"
+                className="flex gap-4 rounded-2xl border border-ilf-olive/30 bg-ilf-deep p-5"
               >
                 <span className="shrink-0 text-sm font-semibold tracking-[0.12em] text-ilf-gold">
                   {stage.step}
@@ -336,7 +320,7 @@ export default function MethodologyPage() {
             {CLASSICAL_TEXTS.map((text) => (
               <div
                 key={text.title}
-                className="border border-ilf-olive/35 bg-ilf-deep p-5"
+                className="rounded-2xl border border-ilf-olive/30 bg-ilf-deep p-5"
               >
                 <h3 className="text-base font-semibold text-ilf-ivory">
                   {text.title}
@@ -372,7 +356,7 @@ export default function MethodologyPage() {
             {Object.values(OPEN_QUESTIONS).map((item) => (
               <div
                 key={item.id}
-                className="border border-ilf-olive/35 bg-ilf-deep p-4"
+                className="rounded-2xl border border-ilf-olive/30 bg-ilf-deep p-4"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold tracking-[0.1em] text-ilf-gold">
@@ -405,13 +389,13 @@ export default function MethodologyPage() {
           <div className="flex flex-wrap gap-3">
             <Link
               href="/samples"
-              className="inline-flex min-h-12 items-center border border-ilf-gold/50 px-6 text-sm font-medium text-ilf-ivory transition-colors hover:border-ilf-gold hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+              className="inline-flex min-h-12 items-center rounded-full border border-ilf-gold/50 px-6 text-sm font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:bg-ilf-gold/10 hover:text-ilf-gold active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
             >
               Explore Sample Cases
             </Link>
             <Link
               href="/start"
-              className="inline-flex min-h-12 items-center bg-ilf-gold px-6 text-sm font-semibold text-ilf-deep transition-colors hover:bg-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+              className="inline-flex min-h-12 items-center rounded-full bg-ilf-gold px-6 text-sm font-semibold text-ilf-deep transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
             >
               Begin Calculation →
             </Link>

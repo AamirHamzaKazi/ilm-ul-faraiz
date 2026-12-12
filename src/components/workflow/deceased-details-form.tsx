@@ -10,8 +10,12 @@ import type {
   SpecialCaseFlags,
 } from '@/domain';
 import { DEFAULT_SPECIAL_CASE_FLAGS } from '@/modules/eligibility-engine';
-import { EightFoldStar } from '@/components/welcome/geometric-pattern';
-import { ThemeToggle } from '@/components/theme/theme-toggle';
+import {
+  FloatingHeaderShell,
+  MobileWorkflowStepperBar,
+  WorkflowStepperBar,
+  type WorkflowStepItem,
+} from '@/components/layout/floating-header';
 import { SpecialCircumstances } from './special-circumstances';
 import type {
   SpecialCircumstanceDetails,
@@ -27,11 +31,11 @@ import {
 import type { RelationshipPathCounts } from './workflow-draft';
 import { DEFAULT_SPECIAL_CIRCUMSTANCE_DETAILS } from './special-circumstance-types';
 
-const stepItems = [
-  'Deceased',
-  'Family Tree',
-  'Estate',
-  'Review',
+const START_STEPS: readonly WorkflowStepItem[] = [
+  { label: 'Deceased', mobileLabel: 'Deceased', status: 'current' },
+  { label: 'Family Tree', mobileLabel: 'Tree', status: 'upcoming' },
+  { label: 'Estate', mobileLabel: 'Estate', status: 'upcoming' },
+  { label: 'Review', mobileLabel: 'Report', status: 'upcoming' },
 ] as const;
 
 export function DeceasedDetailsForm() {
@@ -224,62 +228,17 @@ export function DeceasedDetailsForm() {
 
   return (
     <div className="flex min-h-screen flex-col bg-ilf-midnight text-ilf-ivory">
-      <header className="sticky top-0 z-30 border-b border-ilf-olive/30 bg-ilf-deep">
-        <div className="mx-auto flex min-h-14 max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-5 md:h-16 md:px-8 xl:px-10">
-          <Link
-            href="/"
-            aria-label="ILM-UL-FARAIZ home"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-          >
-            <span className="flex size-8 items-center justify-center border border-ilf-gold text-ilf-gold sm:size-9">
-              <EightFoldStar className="size-5" />
-            </span>
-            <span className="text-[11px] font-semibold tracking-[0.16em] text-ilf-ivory sm:text-[13px] sm:tracking-[0.22em]">
-              ILM-UL-FARAIZ
-            </span>
-          </Link>
-
-          <nav
-            aria-label="Calculation progress"
-            className="hidden items-center gap-2 lg:flex"
-          >
-            {stepItems.map((step, index) => (
-              <span key={step} className="inline-flex items-center gap-2">
-                {index > 0 ? (
-                  <span
-                    aria-hidden="true"
-                    className="h-px w-5 bg-ilf-olive/60"
-                  />
-                ) : null}
-                <span
-                  aria-current={index === 0 ? 'step' : undefined}
-                  className={`inline-flex items-center gap-2 text-sm ${
-                    index === 0 ? 'font-semibold text-ilf-gold' : 'text-ilf-grey'
-                  }`}
-                >
-                  <span
-                    className={`flex size-7 items-center justify-center border text-xs ${
-                      index === 0
-                        ? 'border-ilf-gold text-ilf-gold'
-                        : 'border-ilf-olive/60 text-ilf-grey'
-                    }`}
-                  >
-                    {index + 1}
-                  </span>
-                  {step}
-                </span>
-              </span>
-            ))}
-          </nav>
-
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <ThemeToggle />
+      <FloatingHeaderShell
+        centerSlot={<WorkflowStepperBar steps={START_STEPS} />}
+        mobileBottomSlot={<MobileWorkflowStepperBar steps={START_STEPS} />}
+        rightSlot={
+          <>
             <details className="group relative">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center px-2 text-xs font-medium text-ilf-ivory hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:px-3 sm:text-sm [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-full px-2.5 text-xs font-medium text-ilf-ivory/90 transition-colors hover:bg-ilf-olive/15 hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
                 <span className="hidden sm:inline">Methodology &amp; </span>
                 Sources
               </summary>
-              <div className="absolute right-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] border border-ilf-olive/50 bg-ilf-deep p-4 text-left text-sm leading-relaxed text-ilf-grey">
+              <div className="ilf-floating-bar absolute right-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl p-4 text-left text-sm leading-relaxed text-ilf-grey">
                 This is an educational tool. Calculation rules remain subject
                 to source verification and qualified scholarly review. Cases
                 requiring review will not receive automatic shares.
@@ -288,52 +247,24 @@ export function DeceasedDetailsForm() {
             <button
               type="button"
               onClick={handleReset}
-              className="min-h-11 border border-ilf-olive/50 px-2.5 text-xs font-medium text-ilf-ivory hover:border-ilf-gold hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:px-3 sm:text-sm"
+              className="min-h-10 cursor-pointer rounded-full border border-ilf-olive/40 px-3 text-xs font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
             >
-              {confirmReset ? 'Confirm reset' : 'Reset'}
+              {confirmReset ? 'Confirm' : 'Reset'}
             </button>
             {confirmReset ? (
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="min-h-11 px-2 text-xs text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:text-sm"
+                className="min-h-10 cursor-pointer rounded-full px-2 text-xs text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
               >
                 Cancel
               </button>
             ) : null}
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        <nav
-          aria-label="Calculation progress"
-          className="border-t border-ilf-ivory/10 px-4 py-2 lg:hidden"
-        >
-          <ol className="mx-auto flex max-w-[1360px] items-center justify-between gap-1">
-            {stepItems.map((step, index) => (
-              <li
-                key={step}
-                aria-current={index === 0 ? 'step' : undefined}
-                className={`inline-flex min-h-8 items-center gap-1.5 text-[11px] ${
-                  index === 0 ? 'font-semibold text-ilf-gold' : 'text-ilf-grey'
-                }`}
-              >
-                <span
-                  className={`flex size-6 items-center justify-center border text-[10px] ${
-                    index === 0
-                      ? 'border-ilf-gold text-ilf-gold'
-                      : 'border-ilf-olive/60 text-ilf-grey'
-                  }`}
-                >
-                  {index + 1}
-                </span>
-                <span className="hidden min-[380px]:inline">{step}</span>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      </header>
-
-      <main className="mx-auto w-full max-w-[880px] flex-1 px-5 pb-32 pt-8 sm:px-8 sm:pt-12 md:pb-12 md:pt-14">
+      <main className="mx-auto w-full max-w-[880px] flex-1 px-4 pb-32 pt-8 sm:px-8 sm:pt-12 md:pb-12">
         <section aria-labelledby="deceased-title">
           <p
             lang="ar"
@@ -365,12 +296,12 @@ export function DeceasedDetailsForm() {
                   *
                 </span>
               </legend>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+              <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4">
                 <label
-                  className={`relative flex min-h-24 cursor-pointer items-center gap-4 border p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-28 sm:p-6 ${
+                  className={`relative flex min-h-24 cursor-pointer items-center gap-4 rounded-2xl border p-5 transition-all duration-150 active:scale-[0.985] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-28 sm:p-6 ${
                     deceasedGender === 'male'
-                      ? 'border-2 border-ilf-gold bg-ilf-gold/5'
-                      : 'border-ilf-olive/50 bg-ilf-deep hover:border-ilf-gold/70'
+                      ? 'border-2 border-ilf-gold bg-ilf-gold/10'
+                      : 'border-ilf-olive/40 bg-ilf-deep hover:border-ilf-gold/70'
                   }`}
                 >
                   <input
@@ -387,22 +318,29 @@ export function DeceasedDetailsForm() {
                     ) : null}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-lg font-semibold text-ilf-ivory">
+                    <span
+                      lang="ar"
+                      dir="rtl"
+                      className="font-arabic block text-base text-ilf-gold"
+                    >
+                      المتوفى
+                    </span>
+                    <span className="mt-0.5 block text-lg font-semibold text-ilf-ivory">
                       Male deceased
                     </span>
                   </span>
                   {deceasedGender === 'male' ? (
-                    <span className="absolute right-4 top-4 text-sm font-semibold text-ilf-gold">
+                    <span className="absolute right-4 top-4 rounded-full bg-ilf-gold px-2.5 py-0.5 text-[11px] font-semibold text-ilf-deep">
                       Selected
                     </span>
                   ) : null}
                 </label>
 
                 <label
-                  className={`relative flex min-h-24 cursor-pointer items-center gap-4 border p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-28 sm:p-6 ${
+                  className={`relative flex min-h-24 cursor-pointer items-center gap-4 rounded-2xl border p-5 transition-all duration-150 active:scale-[0.985] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-28 sm:p-6 ${
                     deceasedGender === 'female'
-                      ? 'border-2 border-ilf-gold bg-ilf-gold/5'
-                      : 'border-ilf-olive/50 bg-ilf-deep hover:border-ilf-gold/70'
+                      ? 'border-2 border-ilf-gold bg-ilf-gold/10'
+                      : 'border-ilf-olive/40 bg-ilf-deep hover:border-ilf-gold/70'
                   }`}
                 >
                   <input
@@ -419,12 +357,19 @@ export function DeceasedDetailsForm() {
                     ) : null}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-lg font-semibold text-ilf-ivory">
+                    <span
+                      lang="ar"
+                      dir="rtl"
+                      className="font-arabic block text-base text-ilf-gold"
+                    >
+                      المتوفاة
+                    </span>
+                    <span className="mt-0.5 block text-lg font-semibold text-ilf-ivory">
                       Female deceased
                     </span>
                   </span>
                   {deceasedGender === 'female' ? (
-                    <span className="absolute right-4 top-4 text-sm font-semibold text-ilf-gold">
+                    <span className="absolute right-4 top-4 rounded-full bg-ilf-gold px-2.5 py-0.5 text-[11px] font-semibold text-ilf-deep">
                       Selected
                     </span>
                   ) : null}
@@ -456,7 +401,7 @@ export function DeceasedDetailsForm() {
           {statusMessage ? (
             <p
               role="status"
-              className="mt-5 border-l-2 border-ilf-gold bg-ilf-deep px-4 py-3 text-sm leading-relaxed text-ilf-ivory"
+              className="mt-5 rounded-xl border-l-2 border-ilf-gold bg-ilf-deep px-4 py-3 text-sm leading-relaxed text-ilf-ivory"
             >
               {statusMessage}
             </p>
@@ -464,7 +409,7 @@ export function DeceasedDetailsForm() {
           {storageError ? (
             <p
               role="alert"
-              className="mt-3 border border-ilf-gold/70 bg-ilf-deep px-4 py-3 text-sm leading-relaxed text-ilf-ivory"
+              className="mt-3 rounded-xl border border-ilf-gold/70 bg-ilf-deep px-4 py-3 text-sm leading-relaxed text-ilf-ivory"
             >
               {storageError}
             </p>
@@ -472,11 +417,11 @@ export function DeceasedDetailsForm() {
         </section>
       </main>
 
-      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-ilf-olive/40 bg-ilf-deep/95 pb-[env(safe-area-inset-bottom)] md:static md:border-t-0 md:bg-transparent md:pb-8">
-        <div className="mx-auto flex min-h-16 max-w-[880px] items-center justify-between gap-3 px-4 sm:px-8 md:px-0">
+      <footer className="fixed inset-x-0 bottom-0 z-20 pointer-events-none px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] md:static md:px-0 md:pb-8">
+        <div className="max-md:ilf-floating-bar pointer-events-auto mx-auto flex min-h-15 max-w-[880px] items-center justify-between gap-3 rounded-2xl px-3.5 py-2 md:rounded-none md:border-0 md:bg-transparent md:px-0 md:shadow-none">
           <Link
             href="/"
-            className="inline-flex min-h-[52px] items-center gap-2 px-2 text-sm font-medium text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:px-3"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full px-3 text-sm font-medium text-ilf-grey transition-colors hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
           >
             <span aria-hidden="true">←</span>
             Back
@@ -485,7 +430,7 @@ export function DeceasedDetailsForm() {
             type="submit"
             form="deceased-details-form"
             disabled={!deceasedGender}
-            className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-[2px] bg-ilf-gold px-5 text-sm font-semibold text-ilf-deep transition-colors hover:bg-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold disabled:cursor-not-allowed disabled:border disabled:border-ilf-olive/70 disabled:bg-transparent disabled:text-ilf-grey sm:flex-none sm:min-w-[240px] sm:text-base"
+            className="inline-flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-full bg-ilf-gold px-6 text-sm font-semibold text-ilf-deep shadow-xs transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold disabled:cursor-not-allowed disabled:border disabled:border-ilf-olive/60 disabled:bg-transparent disabled:text-ilf-grey sm:flex-none sm:min-w-[240px] sm:text-base"
           >
             {saved ? 'Continue to Family Tree' : 'Build Family Tree'}
             <span aria-hidden="true">→</span>

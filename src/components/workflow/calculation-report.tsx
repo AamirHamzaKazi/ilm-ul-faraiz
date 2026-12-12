@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { ArrowLeft, Printer } from 'lucide-react';
 import { HEIR_DEFINITIONS, RULE_REGISTRY } from '@/domain';
 import { formatFraction, toPercentageString } from '@/lib/math';
 import type { Rational } from '@/lib/math';
@@ -137,8 +138,9 @@ export function CalculationReport({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-11 items-center border border-ilf-olive/50 px-4 text-sm text-ilf-ivory hover:border-ilf-gold hover:text-ilf-gold"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-ilf-olive/50 px-4 text-sm text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
         >
+          <ArrowLeft className="size-4" aria-hidden="true" />
           Back to calculation
         </button>
         <div className="flex flex-wrap items-center gap-3">
@@ -148,14 +150,15 @@ export function CalculationReport({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex min-h-11 items-center justify-center border border-ilf-gold bg-ilf-gold px-5 text-sm font-semibold text-ilf-deep hover:bg-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+            className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-ilf-gold bg-ilf-gold px-5 text-sm font-semibold text-ilf-deep transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
           >
+            <Printer className="size-4" aria-hidden="true" />
             Download PDF
           </button>
         </div>
       </div>
 
-      <header className="border border-ilf-gold/50 bg-ilf-deep p-5 sm:p-8">
+      <header className="rounded-2xl border border-ilf-gold/50 bg-ilf-deep p-5 sm:p-8">
         <p lang="ar" dir="rtl" className="font-arabic text-lg text-ilf-gold">
           تقرير قسمة التركة
         </p>
@@ -171,14 +174,14 @@ export function CalculationReport({
           scholarly certification. Before applying it to an actual estate,
           consult a qualified Islamic inheritance scholar.
         </p>
-        <div className="mt-5 flex flex-wrap gap-3 text-xs">
-          <span className="border border-ilf-olive/50 px-3 py-2">
+        <div className="mt-5 flex flex-wrap gap-2.5 text-xs">
+          <span className="rounded-full border border-ilf-olive/50 px-3 py-1.5">
             Calculation status: {calculation.status.replaceAll('_', ' ')}
           </span>
-          <span className="border border-ilf-olive/50 px-3 py-2">
+          <span className="rounded-full border border-ilf-olive/50 px-3 py-1.5">
             Currency: {estate.currency}
           </span>
-          <span className="border border-ilf-olive/50 px-3 py-2">
+          <span className="rounded-full border border-ilf-olive/50 px-3 py-1.5">
             Recorded heirs: {draft.heirs.reduce((sum, heir) => sum + heir.count, 0)}
           </span>
         </div>
@@ -483,7 +486,7 @@ export function CalculationReport({
           <div className="mt-5 space-y-3">
             <h3 className="text-sm font-semibold text-ilf-ivory">Rule evidence</h3>
             {evidence.map((item) => (
-              <article key={item.faraizRuleId} className="border border-ilf-olive/25 p-3 text-xs">
+              <article key={item.faraizRuleId} className="rounded-xl border border-ilf-olive/25 p-3.5 text-xs">
                 <p className="font-semibold text-ilf-gold">{item.faraizRuleId}</p>
                 <p className="mt-1 text-ilf-ivory">Research rules: {item.sourceRuleIds.join(', ') || 'None'}</p>
                 <p className="mt-1 text-ilf-grey">{item.verificationStatus}</p>

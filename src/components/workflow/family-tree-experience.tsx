@@ -2,8 +2,12 @@
 
 import Link from 'next/link';
 import { useEffect, useId, useState } from 'react';
-import { EightFoldStar } from '@/components/welcome/geometric-pattern';
-import { ThemeToggle } from '@/components/theme/theme-toggle';
+import {
+  FloatingHeaderShell,
+  MobileWorkflowStepperBar,
+  WorkflowStepperBar,
+  type WorkflowStepItem,
+} from '@/components/layout/floating-header';
 import { HEIR_DEFINITIONS } from '@/domain';
 import type {
   DeceasedGender,
@@ -959,78 +963,26 @@ export function FamilyTreeExperience() {
     });
   }
 
+  const TREE_STEPS: readonly WorkflowStepItem[] = [
+    { label: 'Deceased', mobileLabel: 'Deceased', href: '/start', status: 'completed' },
+    { label: 'Family Tree', mobileLabel: 'Tree', status: 'current' },
+    { label: 'Estate', mobileLabel: 'Estate', href: '/estate', status: 'upcoming' },
+    { label: 'Review', mobileLabel: 'Report', status: 'upcoming' },
+  ];
+
   return (
     <div className="flex min-h-screen flex-col bg-ilf-midnight text-ilf-ivory">
-      <header className="sticky top-0 z-30 border-b border-ilf-olive/30 bg-ilf-deep">
-        <div className="mx-auto flex min-h-14 max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-5 md:h-16 md:px-8 xl:px-10">
-          <Link
-            href="/"
-            aria-label="ILM-UL-FARAIZ home"
-            className="inline-flex min-h-11 shrink-0 items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-          >
-            <span className="flex size-8 items-center justify-center border border-ilf-gold text-ilf-gold sm:size-9">
-              <EightFoldStar className="size-5" />
-            </span>
-            <span className="text-[11px] font-semibold tracking-[0.16em] text-ilf-ivory sm:text-[13px] sm:tracking-[0.22em]">
-              ILM-UL-FARAIZ
-            </span>
-          </Link>
-          <nav
-            aria-label="Calculation progress"
-            className="hidden items-center gap-2 lg:flex"
-          >
-            {['Deceased', 'Family Tree', 'Estate', 'Review'].map(
-              (step, index) => (
-                <span key={step} className="inline-flex items-center gap-2">
-                  {index > 0 ? (
-                    <span
-                      aria-hidden="true"
-                      className="h-px w-5 bg-ilf-olive/60"
-                    />
-                  ) : null}
-                  {index === 0 || index === 2 ? (
-                    <Link
-                      href={index === 0 ? '/start' : '/estate'}
-                      className="inline-flex min-h-11 items-center gap-2 text-sm text-ilf-grey hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-                    >
-                      <span className="flex size-7 items-center justify-center border border-ilf-olive/60 text-xs">
-                        {index + 1}
-                      </span>
-                      {step}
-                    </Link>
-                  ) : (
-                    <span
-                      aria-current={index === 1 ? 'step' : undefined}
-                      className={`inline-flex items-center gap-2 text-sm ${
-                        index === 1
-                          ? 'font-semibold text-ilf-gold'
-                          : 'text-ilf-grey'
-                      }`}
-                    >
-                      <span
-                        className={`flex size-7 items-center justify-center border text-xs ${
-                          index === 1
-                            ? 'border-ilf-gold text-ilf-gold'
-                            : 'border-ilf-olive/60 text-ilf-grey'
-                        }`}
-                      >
-                        {index + 1}
-                      </span>
-                      {step}
-                    </span>
-                  )}
-                </span>
-              )
-            )}
-          </nav>
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <ThemeToggle />
+      <FloatingHeaderShell
+        centerSlot={<WorkflowStepperBar steps={TREE_STEPS} />}
+        mobileBottomSlot={<MobileWorkflowStepperBar steps={TREE_STEPS} />}
+        rightSlot={
+          <>
             <details className="group relative">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center px-2 text-xs font-medium text-ilf-ivory hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:px-3 sm:text-sm [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center rounded-full px-2.5 text-xs font-medium text-ilf-ivory/90 transition-colors hover:bg-ilf-olive/15 hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
                 <span className="hidden sm:inline">Methodology &amp; </span>
                 Sources
               </summary>
-              <div className="absolute right-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] border border-ilf-olive/50 bg-ilf-deep p-4 text-left text-sm leading-relaxed text-ilf-grey">
+              <div className="ilf-floating-bar absolute right-0 top-full z-40 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-2xl p-4 text-left text-sm leading-relaxed text-ilf-grey">
                 Eligibility is evaluated from the selected relatives. This
                 screen does not calculate inheritance shares, and unresolved
                 cases remain subject to scholarly review.
@@ -1039,67 +991,22 @@ export function FamilyTreeExperience() {
             <button
               type="button"
               onClick={handleReset}
-              className="min-h-11 border border-ilf-olive/50 px-2.5 text-xs font-medium text-ilf-ivory hover:border-ilf-gold hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:px-3 sm:text-sm"
+              className="min-h-10 cursor-pointer rounded-full border border-ilf-olive/40 px-3 text-xs font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
             >
-              {confirmReset ? 'Confirm reset' : 'Reset'}
+              {confirmReset ? 'Confirm' : 'Reset'}
             </button>
             {confirmReset ? (
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="min-h-11 px-2 text-xs text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:text-sm"
+                className="min-h-10 cursor-pointer rounded-full px-2 text-xs text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
               >
                 Cancel
               </button>
             ) : null}
-          </div>
-        </div>
-        <nav
-          aria-label="Calculation progress"
-          className="border-t border-ilf-ivory/10 px-4 py-2 lg:hidden"
-        >
-          <ol className="mx-auto flex max-w-[1360px] items-center justify-between gap-1">
-            {['Deceased', 'Family Tree', 'Estate', 'Review'].map(
-              (step, index) => (
-                <li
-                  key={step}
-                  aria-current={index === 1 ? 'step' : undefined}
-                  className={`inline-flex min-h-8 items-center gap-1.5 text-[11px] ${
-                    index === 1
-                      ? 'font-semibold text-ilf-gold'
-                      : 'text-ilf-grey'
-                  }`}
-                >
-                  {index === 0 || index === 2 ? (
-                    <Link
-                      href={index === 0 ? '/start' : '/estate'}
-                      className="inline-flex items-center gap-1.5"
-                    >
-                      <span className="flex size-6 items-center justify-center border border-ilf-olive/60 text-[10px]">
-                        {index + 1}
-                      </span>
-                      <span className="hidden min-[380px]:inline">{step}</span>
-                    </Link>
-                  ) : (
-                    <>
-                      <span
-                        className={`flex size-6 items-center justify-center border text-[10px] ${
-                          index === 1
-                            ? 'border-ilf-gold text-ilf-gold'
-                            : 'border-ilf-olive/60 text-ilf-grey'
-                        }`}
-                      >
-                        {index + 1}
-                      </span>
-                      <span className="hidden min-[380px]:inline">{step}</span>
-                    </>
-                  )}
-                </li>
-              )
-            )}
-          </ol>
-        </nav>
-      </header>
+          </>
+        }
+      />
 
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pb-44 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-10 xl:px-10">
         <div className="mb-6">
@@ -1122,7 +1029,7 @@ export function FamilyTreeExperience() {
         ) : loadError ? (
           <section
             role="alert"
-            className="max-w-2xl border border-ilf-gold/60 bg-ilf-deep p-5"
+            className="max-w-2xl rounded-2xl border border-ilf-gold/60 bg-ilf-deep p-5 sm:p-6"
           >
             <h2 className="font-display text-lg text-ilf-ivory">
               Family tree unavailable
@@ -1132,7 +1039,7 @@ export function FamilyTreeExperience() {
             </p>
             <Link
               href="/start"
-              className="mt-5 inline-flex min-h-12 items-center justify-center border border-ilf-gold px-5 text-sm font-semibold text-ilf-gold hover:bg-ilf-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+              className="mt-5 inline-flex min-h-12 items-center justify-center rounded-full border border-ilf-gold px-5 text-sm font-semibold text-ilf-gold hover:bg-ilf-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
             >
               Return to deceased details
             </Link>
@@ -1142,7 +1049,7 @@ export function FamilyTreeExperience() {
             {report.hasBlockingSafeguard ? (
               <section
                 aria-label="Active scholarly review safeguards"
-                className="mb-5 border border-ilf-gold/70 bg-ilf-deep p-4 sm:p-5"
+                className="mb-5 rounded-2xl border border-ilf-gold/60 bg-ilf-deep p-4 sm:p-5"
               >
                 <h2 className="text-sm font-semibold text-ilf-gold">
                   Some selected circumstances require scholarly review
@@ -1217,7 +1124,7 @@ export function FamilyTreeExperience() {
               </section>
 
               <aside className="hidden min-w-0 xl:sticky xl:top-24 xl:block">
-                <div className="border border-ilf-olive/40 bg-ilf-deep p-5 xl:p-6">
+                <div className="rounded-2xl border border-ilf-olive/35 bg-ilf-deep p-5 xl:p-6">
                   <InspectorContent
                     report={report}
                     selectedNode={selectedNode}
@@ -1227,10 +1134,10 @@ export function FamilyTreeExperience() {
               </aside>
             </div>
 
-            <div className="mt-6 hidden border-t border-ilf-olive/40 pt-4 xl:flex xl:items-center xl:justify-between xl:gap-4">
+            <div className="mt-6 hidden border-t border-ilf-olive/30 pt-4 xl:flex xl:items-center xl:justify-between xl:gap-4">
               <Link
                 href="/start"
-                className="inline-flex min-h-12 items-center gap-2 px-2 text-sm font-medium text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full px-3 text-sm font-medium text-ilf-grey transition-colors hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
               >
                 <span aria-hidden="true">←</span> Deceased details
               </Link>
@@ -1239,7 +1146,7 @@ export function FamilyTreeExperience() {
               </p>
               <Link
                 href="/estate"
-                className="inline-flex min-h-12 items-center justify-center gap-2 border border-ilf-gold px-5 text-sm font-semibold text-ilf-gold hover:bg-ilf-gold hover:text-ilf-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-ilf-gold px-6 text-sm font-semibold text-ilf-deep shadow-xs transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
               >
                 Continue to Estate
                 <span aria-hidden="true">→</span>
@@ -1250,10 +1157,10 @@ export function FamilyTreeExperience() {
       </main>
 
       {!loading && !loadError && snapshot && report ? (
-        <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-ilf-olive/40 bg-ilf-deep/95 pb-[env(safe-area-inset-bottom)] xl:hidden">
-          <div className="mx-auto max-w-[1360px] px-4 py-2 sm:px-6">
+        <footer className="fixed inset-x-0 bottom-0 z-20 pointer-events-none px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] xl:hidden">
+          <div className="ilf-floating-bar pointer-events-auto mx-auto max-w-[1360px] rounded-2xl px-3.5 py-2.5 sm:px-5">
             <details className="group">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-1 text-xs text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-3 py-0.5 text-xs text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
                 <span>
                   {getClaimantCount(report.eligibleHeirs)} eligible ·{' '}
                   {report.blockedHeirs.length} blocked ·{' '}
@@ -1262,9 +1169,11 @@ export function FamilyTreeExperience() {
                   ).length}{' '}
                   safeguards
                 </span>
-                <span className="text-ilf-gold">Inspect</span>
+                <span className="rounded-full border border-ilf-gold/35 bg-ilf-gold/10 px-2.5 py-0.5 font-medium text-ilf-gold">
+                  Inspect
+                </span>
               </summary>
-              <div className="max-h-[48vh] overflow-y-auto border-t border-ilf-olive/40 py-4">
+              <div className="max-h-[45vh] overflow-y-auto border-t border-ilf-olive/25 py-3">
                 <InspectorContent
                   report={report}
                   selectedNode={selectedNode}
@@ -1272,16 +1181,16 @@ export function FamilyTreeExperience() {
                 />
               </div>
             </details>
-            <div className="flex items-center justify-between gap-3 border-t border-ilf-olive/30 pt-2">
+            <div className="mt-1.5 flex items-center justify-between gap-3 border-t border-ilf-olive/20 pt-2">
               <Link
                 href="/start"
-                className="inline-flex min-h-11 items-center gap-2 px-1 text-xs font-medium text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
               >
                 <span aria-hidden="true">←</span> Deceased
               </Link>
               <Link
                 href="/estate"
-                className="inline-flex min-h-11 items-center justify-center gap-2 border border-ilf-gold px-3 text-xs font-semibold text-ilf-gold hover:bg-ilf-gold hover:text-ilf-deep"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ilf-gold px-4 text-xs font-semibold text-ilf-deep shadow-xs transition-all hover:bg-ilf-ivory active:scale-[0.98]"
               >
                 Continue to Estate
                 <span aria-hidden="true">→</span>

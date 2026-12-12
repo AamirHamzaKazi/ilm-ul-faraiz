@@ -120,7 +120,7 @@ function FollowUpField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         required={required}
-        className="mt-2 min-h-11 w-full rounded-[2px] border border-ilf-olive/50 bg-ilf-midnight px-3 text-sm text-ilf-ivory focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
+        className="mt-2 min-h-11 w-full rounded-xl border border-ilf-olive/40 bg-ilf-midnight px-3 text-sm text-ilf-ivory focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
       >
         <option value="">Choose an answer</option>
         {options.map((option) => (
@@ -155,7 +155,7 @@ function CircumstanceNotes({
         onChange={(event) => onChange(event.target.value)}
         maxLength={500}
         rows={2}
-        className="mt-2 w-full resize-y rounded-[2px] border border-ilf-olive/50 bg-ilf-midnight px-3 py-2 text-sm leading-relaxed text-ilf-ivory placeholder:text-ilf-grey/80 focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
+        className="mt-2 w-full resize-y rounded-xl border border-ilf-olive/40 bg-ilf-midnight px-3 py-2 text-sm leading-relaxed text-ilf-ivory placeholder:text-ilf-grey/80 focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
         placeholder="Optional factual context for scholarly review"
       />
     </div>
@@ -331,8 +331,8 @@ export function SpecialCircumstances({
   ).length;
 
   return (
-    <details className="group border-y border-ilf-olive/40">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-medium text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
+    <details className="group rounded-2xl border border-ilf-olive/35 bg-ilf-deep/80 px-4 sm:px-5">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-sm font-medium text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
         <span>
           Special circumstances
           <span className="mt-1 block text-xs font-normal text-ilf-grey">
@@ -341,19 +341,19 @@ export function SpecialCircumstances({
         </span>
         <span className="flex shrink-0 items-center gap-3">
           {selectedCount > 0 ? (
-            <span className="text-xs font-normal text-ilf-gold">
-              {selectedCount} selected
+            <span className="rounded-full bg-ilf-gold/15 px-2.5 py-0.5 text-xs font-semibold text-ilf-gold">
+              {selectedCount} active
             </span>
           ) : null}
           <span
             aria-hidden="true"
-            className="text-lg text-ilf-gold transition-transform group-open:rotate-45"
+            className="flex size-7 items-center justify-center rounded-full border border-ilf-olive/40 text-base text-ilf-gold transition-transform duration-200 group-open:rotate-45"
           >
             +
           </span>
         </span>
       </summary>
-      <p className="max-w-[52rem] pb-4 text-sm leading-relaxed text-ilf-grey">
+      <p className="max-w-[52rem] border-t border-ilf-olive/20 pb-4 pt-3 text-sm leading-relaxed text-ilf-grey">
         Some situations need facts established before an inheritance result can
         be considered. They may apply regardless of the deceased’s gender. These
         questions record context; they do not determine eligibility or calculate
@@ -362,23 +362,22 @@ export function SpecialCircumstances({
       <div className="space-y-5 pb-5">
         {CONDITION_GROUPS.map((group) => (
           <fieldset key={group.label}>
-            <legend className="mb-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-ilf-gold">
+            <legend className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ilf-gold">
               {group.label}
             </legend>
-            <div className="divide-y divide-ilf-ivory/10">
+            <div className="space-y-2.5">
               {group.conditions.map((condition) => {
                 const checked = values[condition.key];
                 return (
-                  <div key={condition.key} className="py-3">
-                    <label className="flex min-h-11 cursor-pointer items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(event) =>
-                          onToggle(condition.key, event.target.checked)
-                        }
-                        className="mt-1 size-4 shrink-0 accent-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-                      />
+                  <div
+                    key={condition.key}
+                    className={`rounded-xl border p-3.5 transition-colors ${
+                      checked
+                        ? 'border-ilf-gold/55 bg-ilf-midnight/75'
+                        : 'border-ilf-olive/25 bg-ilf-midnight/35'
+                    }`}
+                  >
+                    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-ilf-ivory">
                           {condition.label}
@@ -387,9 +386,36 @@ export function SpecialCircumstances({
                           {condition.description}
                         </span>
                       </span>
+                      <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
+                        <input
+                          type="checkbox"
+                          role="switch"
+                          checked={checked}
+                          onChange={(event) =>
+                            onToggle(condition.key, event.target.checked)
+                          }
+                          className="peer sr-only"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`h-6 w-11 rounded-full border transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ilf-gold ${
+                            checked
+                              ? 'border-ilf-gold bg-ilf-gold'
+                              : 'border-ilf-olive/50 bg-ilf-deep'
+                          }`}
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute left-0.5 size-5 rounded-full transition-transform duration-200 ${
+                            checked
+                              ? 'translate-x-5 bg-ilf-deep'
+                              : 'translate-x-0 bg-ilf-grey'
+                          }`}
+                        />
+                      </span>
                     </label>
                     {checked ? (
-                      <div className="ml-1 mt-3 space-y-3 border-l-2 border-ilf-gold/60 py-1 pl-4 sm:ml-7">
+                      <div className="mt-3 space-y-3 border-t border-ilf-olive/20 pt-3">
                         <div>
                           <p className="text-xs font-semibold text-ilf-gold">
                             Why this may need review

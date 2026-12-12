@@ -38,6 +38,14 @@ function subscribeTheme(callback: () => void): () => void {
   };
 }
 
+export function useIlfTheme(): IlfTheme {
+  return useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
+}
+
 function applyTheme(nextTheme: IlfTheme) {
   document.documentElement.dataset.theme = nextTheme;
   try {
@@ -53,11 +61,7 @@ function applyTheme(nextTheme: IlfTheme) {
 }
 
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(
-    subscribeTheme,
-    getThemeSnapshot,
-    getServerThemeSnapshot
-  );
+  const theme = useIlfTheme();
   const isLight = theme === 'light';
   const nextTheme: IlfTheme = isLight ? 'dark' : 'light';
 
@@ -66,16 +70,18 @@ export function ThemeToggle() {
       type="button"
       onClick={() => applyTheme(nextTheme)}
       aria-label={
-        isLight ? 'Switch to Midnight Navy dark theme' : 'Switch to Soft Ivory light theme'
+        isLight
+          ? 'Switch to Midnight Navy dark theme'
+          : 'Switch to Soft Ivory light theme'
       }
       aria-pressed={isLight}
       title={isLight ? 'Switch to Midnight Navy theme' : 'Switch to Ivory theme'}
-      className="inline-flex min-h-11 cursor-pointer items-center gap-2 border border-ilf-olive/50 bg-ilf-midnight/70 px-2.5 text-xs font-medium text-ilf-ivory transition-colors duration-150 hover:border-ilf-gold hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:px-3"
+      className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-ilf-olive/35 bg-ilf-midnight/70 px-3 text-xs font-medium text-ilf-ivory transition-all duration-150 hover:border-ilf-gold hover:text-ilf-gold active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
     >
       {isLight ? (
-        <Moon className="size-4 shrink-0 text-ilf-gold" aria-hidden="true" />
+        <Moon className="size-3.5 shrink-0 text-ilf-gold" aria-hidden="true" />
       ) : (
-        <Sun className="size-4 shrink-0 text-ilf-gold" aria-hidden="true" />
+        <Sun className="size-3.5 shrink-0 text-ilf-gold" aria-hidden="true" />
       )}
       <span className="hidden sm:inline">
         {isLight ? 'Midnight' : 'Ivory'}

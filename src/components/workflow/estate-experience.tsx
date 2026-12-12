@@ -34,7 +34,12 @@ import {
   SESSION_DRAFT_KEY,
   restoreWorkflowDraft,
 } from './workflow-draft';
-import { EightFoldStar } from '@/components/welcome/geometric-pattern';
+import {
+  FloatingHeaderShell,
+  MobileWorkflowStepperBar,
+  WorkflowStepperBar,
+  type WorkflowStepItem,
+} from '@/components/layout/floating-header';
 import { DistributionWorkingModel } from './distribution-working-model';
 import { CalculationReport } from './calculation-report';
 import { MoneyValue } from './exact-money';
@@ -42,9 +47,9 @@ import { calculateWorkflowDistribution } from './workflow-calculation';
 import type { WorkflowCalculationOutcome } from './workflow-calculation';
 
 const PANEL =
-  'border border-ilf-olive/30 bg-ilf-deep/65 p-4 sm:p-5 lg:p-6';
+  'rounded-2xl border border-ilf-olive/30 bg-ilf-deep/80 p-4 sm:p-5 lg:p-6';
 const INPUT =
-  'min-h-11 w-full border border-ilf-olive/50 bg-ilf-midnight px-3 text-sm text-ilf-ivory outline-none placeholder:text-ilf-grey/70 focus:border-ilf-gold focus:ring-1 focus:ring-ilf-gold/50';
+  'min-h-11 w-full rounded-xl border border-ilf-olive/45 bg-ilf-midnight px-3.5 text-sm text-ilf-ivory outline-none placeholder:text-ilf-grey/70 focus:border-ilf-gold focus:ring-1 focus:ring-ilf-gold/50';
 const LABEL = 'mb-1.5 block text-xs font-medium text-ilf-grey';
 
 let fallbackRowCounter = 0;
@@ -111,7 +116,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-5 flex items-start gap-3">
-      <span className="flex size-8 shrink-0 items-center justify-center border border-ilf-gold/50 text-sm text-ilf-gold">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl border border-ilf-gold/45 bg-ilf-gold/10 text-xs font-semibold text-ilf-gold">
         {number}
       </span>
       <div>
@@ -124,6 +129,59 @@ function SectionHeading({
       </div>
     </div>
   );
+}
+
+function IosSwitch({
+  checked,
+  onChange,
+  label,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl border border-ilf-olive/30 bg-ilf-midnight/40 px-3.5 py-2.5 text-sm text-ilf-ivory transition-colors hover:border-ilf-gold/45">
+      <span className="leading-snug">{label}</span>
+      <span className="relative inline-flex h-6 w-11 shrink-0 items-center">
+        <input
+          type="checkbox"
+          role="switch"
+          checked={checked}
+          onChange={(event) => onChange(event.target.checked)}
+          className="peer sr-only"
+        />
+        <span
+          aria-hidden="true"
+          className={`h-6 w-11 rounded-full border transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ilf-gold ${
+            checked
+              ? 'border-ilf-gold bg-ilf-gold'
+              : 'border-ilf-olive/50 bg-ilf-deep'
+          }`}
+        />
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute left-0.5 size-5 rounded-full transition-transform duration-200 ${
+            checked
+              ? 'translate-x-5 bg-ilf-deep'
+              : 'translate-x-0 bg-ilf-grey'
+          }`}
+        />
+      </span>
+    </label>
+  );
+}
+
+function ratioPct(
+  part: { numerator: bigint; denominator: bigint },
+  whole: { numerator: bigint; denominator: bigint }
+): number {
+  if (part.numerator <= 0n || whole.numerator <= 0n) return 0;
+  const scaled =
+    (part.numerator * whole.denominator * 10_000n) /
+    (part.denominator * whole.numerator);
+  const clamped = scaled > 10_000n ? 10_000n : scaled;
+  return Number(clamped) / 100;
 }
 
 function issueFor(issues: readonly EstateFormIssue[], path: string) {
@@ -412,49 +470,40 @@ export function EstateExperience() {
   );
   const funeralIssue = issueFor(visibleIssues, 'funeralExpensesMinorUnits');
 
+  const estateSteps: readonly WorkflowStepItem[] = [
+    { label: 'Deceased', mobileLabel: 'Deceased', href: '/start', status: 'completed' },
+    { label: 'Family Tree', mobileLabel: 'Tree', href: '/family-tree', status: 'completed' },
+    {
+      label: 'Estate',
+      mobileLabel: 'Estate',
+      status: reportVisible ? 'completed' : 'current',
+    },
+    {
+      label: 'Report',
+      mobileLabel: 'Report',
+      status: reportVisible ? 'current' : 'upcoming',
+    },
+  ];
+
+  const netPct = result
+    ? ratioPct(result.netDistributableTarikah, result.deceasedGrossTarikah)
+    : 0;
+  const deductedPct = result
+    ? Math.max(0, 100 - netPct)
+    : 0;
+
   return (
     <div className="min-h-screen bg-ilf-midnight text-ilf-ivory">
-      <header className="sticky top-0 z-30 border-b border-ilf-olive/30 bg-ilf-deep">
-        <div className="mx-auto flex min-h-14 max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-6 md:h-16 lg:px-8">
-          <Link
-            href="/"
-            aria-label="ILM-UL-FARAIZ home"
-            className="inline-flex min-h-11 items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-          >
-            <EightFoldStar className="size-6 shrink-0" />
-            <span className="text-[11px] font-semibold tracking-[0.16em] sm:text-[13px]">
-              ILM-UL-FARAIZ
-            </span>
-          </Link>
-          <nav aria-label="Calculation progress" className="hidden items-center gap-2 sm:flex">
-            <Link href="/start" className="text-sm text-ilf-grey hover:text-ilf-gold">
-              1&nbsp; Deceased
-            </Link>
-            <span className="text-ilf-olive">—</span>
-            <Link href="/family-tree" className="text-sm text-ilf-grey hover:text-ilf-gold">
-              2&nbsp; Family Tree
-            </Link>
-            <span className="text-ilf-olive">—</span>
-            <span
-              aria-current={reportVisible ? undefined : 'step'}
-              className={reportVisible ? 'text-sm text-ilf-grey' : 'text-sm font-semibold text-ilf-gold'}
-            >
-              3&nbsp; Estate
-            </span>
-            <span className="text-ilf-olive">—</span>
-            <span
-              aria-current={reportVisible ? 'step' : undefined}
-              className={reportVisible ? 'text-sm font-semibold text-ilf-gold' : 'text-sm text-ilf-grey'}
-            >
-              4&nbsp; Report
-            </span>
-          </nav>
-          <div className="flex items-center gap-2">
+      <FloatingHeaderShell
+        centerSlot={<WorkflowStepperBar steps={estateSteps} />}
+        mobileBottomSlot={<MobileWorkflowStepperBar steps={estateSteps} />}
+        rightSlot={
+          <div className="flex items-center gap-1.5">
             {confirmReset ? (
               <button
                 type="button"
                 onClick={() => setConfirmReset(false)}
-                className="min-h-11 px-2 text-xs text-ilf-grey"
+                className="min-h-10 cursor-pointer rounded-full px-2.5 text-xs text-ilf-grey hover:text-ilf-ivory"
               >
                 Cancel
               </button>
@@ -462,31 +511,13 @@ export function EstateExperience() {
             <button
               type="button"
               onClick={handleReset}
-              className="min-h-11 border border-ilf-olive/50 px-3 text-xs text-ilf-ivory hover:border-ilf-gold hover:text-ilf-gold"
+              className="min-h-10 cursor-pointer rounded-full border border-ilf-olive/40 px-3 text-xs font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-95"
             >
-              {confirmReset ? 'Confirm reset' : 'Reset'}
+              {confirmReset ? 'Confirm' : 'Reset'}
             </button>
           </div>
-        </div>
-        <nav aria-label="Mobile calculation progress" className="border-t border-ilf-ivory/10 px-4 py-2 sm:hidden">
-          <ol className="mx-auto flex max-w-[500px] items-center justify-between text-[11px]">
-            <li><Link href="/start" className="text-ilf-grey">1 Deceased</Link></li>
-            <li><Link href="/family-tree" className="text-ilf-grey">2 Family</Link></li>
-            <li
-              aria-current={reportVisible ? undefined : 'step'}
-              className={reportVisible ? 'text-ilf-grey' : 'font-semibold text-ilf-gold'}
-            >
-              3 Estate
-            </li>
-            <li
-              aria-current={reportVisible ? 'step' : undefined}
-              className={reportVisible ? 'font-semibold text-ilf-gold' : 'text-ilf-grey'}
-            >
-              4 Report
-            </li>
-          </ol>
-        </nav>
-      </header>
+        }
+      />
 
       <main className={reportVisible ? 'hidden' : 'mx-auto grid w-full max-w-[1440px] gap-6 px-4 pb-36 pt-6 sm:px-6 sm:pt-8 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:pb-10 xl:px-10'}>
         <div className="space-y-5 lg:col-span-7">
@@ -523,17 +554,11 @@ export function EstateExperience() {
                   ))}
                 </select>
               </FormField>
-              <label className="flex min-h-11 items-center gap-3 border border-ilf-olive/30 px-3 text-sm">
-                <input
-                  type="checkbox"
-                  checked={form.ratioOnlyMode}
-                  onChange={(event) =>
-                    updateForm({ ratioOnlyMode: event.target.checked })
-                  }
-                  className="size-4 accent-ilf-gold"
-                />
-                <span>Ratio-only educational mode</span>
-              </label>
+              <IosSwitch
+                checked={form.ratioOnlyMode}
+                onChange={(checked) => updateForm({ ratioOnlyMode: checked })}
+                label="Ratio-only educational mode"
+              />
             </div>
             {form.ratioOnlyMode ? (
               <p className="mt-3 text-xs leading-relaxed text-ilf-grey">
@@ -625,21 +650,21 @@ export function EstateExperience() {
                           </option>
                         </select>
                       </FormField>
-                      <label className="flex min-h-11 items-center gap-3 border border-ilf-olive/30 px-3 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={asset.isJointlyOwned}
-                          onChange={(event) =>
-                            updateAsset(asset.id, {
-                              isJointlyOwned: event.target.checked,
-                              ownershipNumerator: '',
-                              ownershipDenominator: '',
-                            })
-                          }
-                          className="size-4 accent-ilf-gold"
-                        />
-                        Jointly owned
-                      </label>
+                      <div className="flex items-end">
+                        <div className="w-full">
+                          <IosSwitch
+                            checked={asset.isJointlyOwned}
+                            onChange={(checked) =>
+                              updateAsset(asset.id, {
+                                isJointlyOwned: checked,
+                                ownershipNumerator: '',
+                                ownershipDenominator: '',
+                              })
+                            }
+                            label="Jointly owned"
+                          />
+                        </div>
+                      </div>
                     </div>
                     {asset.isJointlyOwned ? (
                       <div className="mt-3 grid max-w-sm grid-cols-2 gap-3">
@@ -688,7 +713,7 @@ export function EstateExperience() {
             <button
               type="button"
               onClick={addAsset}
-              className="mt-4 min-h-11 border border-ilf-olive/50 px-4 text-sm text-ilf-ivory hover:border-ilf-gold hover:text-ilf-gold"
+              className="mt-4 min-h-11 cursor-pointer rounded-full border border-ilf-olive/45 px-5 text-sm font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-95"
             >
               + Add asset
             </button>
@@ -711,7 +736,7 @@ export function EstateExperience() {
                 <button
                   type="button"
                   onClick={addSecuredClaim}
-                  className="min-h-10 border border-ilf-olive/50 px-3 text-xs text-ilf-ivory hover:border-ilf-gold"
+                  className="min-h-10 cursor-pointer rounded-full border border-ilf-olive/45 px-4 text-xs font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-95"
                 >
                   + Add claim
                 </button>
@@ -814,7 +839,7 @@ export function EstateExperience() {
               <button
                 type="button"
                 onClick={addDebt}
-                className="min-h-10 border border-ilf-olive/50 px-3 text-xs text-ilf-ivory hover:border-ilf-gold"
+                className="min-h-10 cursor-pointer rounded-full border border-ilf-olive/45 px-4 text-xs font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-95"
               >
                 + Add debt
               </button>
@@ -887,15 +912,15 @@ export function EstateExperience() {
                 </div>
               ))}
             </div>
-            <label className="mt-5 flex items-start gap-3 border-t border-ilf-olive/25 pt-4 text-xs leading-relaxed text-ilf-grey">
-              <input
-                type="checkbox"
+            <div className="mt-5 border-t border-ilf-olive/25 pt-4">
+              <IosSwitch
                 checked={form.hasDisputedDebtPriority}
-                onChange={(event) => updateForm({ hasDisputedDebtPriority: event.target.checked })}
-                className="mt-0.5 size-4 accent-ilf-gold"
+                onChange={(checked) =>
+                  updateForm({ hasDisputedDebtPriority: checked })
+                }
+                label="Disputed priority or competing claim requiring scholarly review"
               />
-              There is a disputed priority or competing claim requiring scholarly review.
-            </label>
+            </div>
           </section>
 
           <section className={PANEL} aria-labelledby="wasiyyah-heading">
@@ -909,7 +934,7 @@ export function EstateExperience() {
               <button
                 type="button"
                 onClick={() => addWasiyyah()}
-                className="min-h-10 border border-ilf-olive/50 px-3 text-xs text-ilf-ivory hover:border-ilf-gold"
+                className="min-h-10 cursor-pointer rounded-full border border-ilf-olive/45 px-4 text-xs font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-95"
               >
                 + Add bequest
               </button>
@@ -1063,7 +1088,7 @@ export function EstateExperience() {
               <button
                 type="button"
                 onClick={() => addWasiyyah('CHARITABLE_WAQF_OR_TRUST')}
-                className="min-h-11 self-end border border-ilf-olive/50 px-3 text-xs text-ilf-ivory hover:border-ilf-gold"
+                className="min-h-11 self-end cursor-pointer rounded-full border border-ilf-olive/45 px-4 text-xs font-medium text-ilf-ivory transition-all hover:border-ilf-gold hover:text-ilf-gold active:scale-95"
               >
                 + Add charitable Waqf / Trust bequest
               </button>
@@ -1072,7 +1097,7 @@ export function EstateExperience() {
 
           {visibleIssues.length > 0 ? (
             <section
-              className="border border-ilf-gold/60 bg-ilf-deep p-4"
+              className="rounded-2xl border border-ilf-gold/60 bg-ilf-deep p-4 sm:p-5"
               aria-live="polite"
             >
               <h2 className="text-sm font-semibold text-ilf-gold">
@@ -1088,17 +1113,41 @@ export function EstateExperience() {
         </div>
 
         <aside className="lg:col-span-5 lg:self-start">
-          <div className="border border-ilf-olive/30 bg-ilf-deep p-5 sm:p-6 lg:sticky lg:top-24">
+          <div className="rounded-2xl border border-ilf-olive/35 bg-ilf-deep p-5 sm:p-6 lg:sticky lg:top-24">
             <p lang="ar" dir="rtl" className="font-arabic text-sm text-ilf-gold">
               ميزان التركة
             </p>
-            <h2 className="mt-1 text-lg font-semibold">Tarikah waterfall</h2>
+            <h2 className="font-display mt-1 text-xl font-medium">Tarikah waterfall</h2>
             {!result ? (
               <p className="mt-5 border-l-2 border-ilf-gold pl-3 text-sm leading-relaxed text-ilf-grey">
                 Complete or correct the marked fields to calculate the estate ledger.
               </p>
             ) : (
               <>
+                {result.deceasedGrossTarikah.numerator > 0n ? (
+                  <div className="mt-4 rounded-xl border border-ilf-olive/25 bg-ilf-midnight/50 p-3">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px]">
+                      <span className="text-ilf-grey">Remaining for Mirath</span>
+                      <span className="font-mono font-semibold text-ilf-gold">
+                        {netPct.toFixed(1)}%
+                      </span>
+                    </div>
+                    <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-ilf-deep">
+                      <div
+                        className="h-full bg-ilf-gold transition-all duration-300"
+                        style={{ width: `${netPct}%` }}
+                      />
+                      <div
+                        className="h-full bg-ilf-olive/60 transition-all duration-300"
+                        style={{ width: `${deductedPct}%` }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[10px] text-ilf-grey">
+                      <span>Gold: Net Estate</span>
+                      <span>Olive: Obligations &amp; Wasiyyah</span>
+                    </div>
+                  </div>
+                ) : null}
                 <div className="mt-5 space-y-3">
                   {[
                     ['Gross assets', result.totalGrossAssets],
@@ -1129,7 +1178,7 @@ export function EstateExperience() {
                     </span>
                   </p>
                 </div>
-                <div className="mt-4 flex items-center justify-between gap-3 bg-ilf-midnight px-3 py-3">
+                <div className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-ilf-midnight px-3.5 py-3">
                   <div className="text-xs text-ilf-grey">
                     <p>Wasiyyah requested</p>
                     <p className="mt-1">One-third limit</p>
@@ -1232,7 +1281,7 @@ export function EstateExperience() {
           ) : (
             <section
               aria-labelledby="calculation-error-heading"
-              className="border border-ilf-gold/60 bg-ilf-deep p-5 sm:p-6"
+              className="rounded-2xl border border-ilf-gold/60 bg-ilf-deep p-5 sm:p-6"
               aria-live="polite"
             >
               <p lang="ar" dir="rtl" className="font-arabic text-sm text-ilf-gold">
@@ -1265,7 +1314,7 @@ export function EstateExperience() {
             </section>
           )}
           {calculation.ok ? (
-            <div className="mt-5 flex flex-col items-start justify-between gap-3 border border-ilf-olive/30 bg-ilf-deep p-4 sm:flex-row sm:items-center sm:px-5">
+            <div className="mt-5 flex flex-col items-start justify-between gap-3 rounded-2xl border border-ilf-olive/35 bg-ilf-deep p-4 sm:flex-row sm:items-center sm:px-5">
               <p className="max-w-2xl text-sm leading-relaxed text-ilf-grey">
                 Review the completed distribution, then generate a detailed
                 report with the estate ledger, eligibility, methodology, and
@@ -1274,9 +1323,9 @@ export function EstateExperience() {
               <button
                 type="button"
                 onClick={() => setReportVisible(true)}
-                className="inline-flex min-h-11 shrink-0 items-center justify-center border border-ilf-gold bg-ilf-gold px-5 text-sm font-semibold text-ilf-deep hover:bg-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+                className="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-ilf-gold px-6 text-sm font-semibold text-ilf-deep shadow-xs transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
               >
-                Generate detailed report
+                Generate detailed report →
               </button>
             </div>
           ) : null}
@@ -1292,45 +1341,47 @@ export function EstateExperience() {
         />
       ) : null}
 
-      <div className={reportVisible ? 'hidden' : 'fixed inset-x-0 bottom-0 z-20 border-t border-ilf-olive/40 bg-ilf-deep p-3 lg:hidden'}>
-        <details className="mx-auto max-w-[700px]">
-          <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-sm [&::-webkit-details-marker]:hidden">
-            <span className="text-ilf-grey">Live Tarikah</span>
-            <span className="font-semibold tabular-nums text-ilf-gold">
-              {result
-                ? `${form.currency} ${result.netDistributableProjection.formattedMajorUnits}`
-                : 'Complete required fields'}
-            </span>
-          </summary>
-          {result ? (
-            <div className="pb-2 pt-3 text-xs text-ilf-grey">
-              One-third Wasiyyah limit:{' '}
-              <MoneyValue amount={result.stages.wasiyyah.oneThirdLimit} currency={form.currency} />
-            </div>
-          ) : null}
-        </details>
-        <div className="mx-auto mt-2 flex max-w-[700px] justify-between gap-3">
-          <Link href="/family-tree" className="inline-flex min-h-11 items-center px-3 text-sm text-ilf-ivory">
-            ← Family Tree
-          </Link>
-          <button
-            type="button"
-            onClick={calculateAndDistribute}
-            className="inline-flex min-h-11 items-center justify-center border border-ilf-gold bg-ilf-gold px-3 text-xs font-semibold text-ilf-deep hover:bg-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-          >
-            Calculate &amp; distribute
-          </button>
+      <div className={reportVisible ? 'hidden' : 'fixed inset-x-0 bottom-0 z-20 pointer-events-none px-3 pb-[max(0.65rem,env(safe-area-inset-bottom))] lg:hidden'}>
+        <div className="ilf-floating-bar pointer-events-auto mx-auto max-w-[700px] rounded-2xl px-3.5 py-2.5">
+          <details>
+            <summary className="flex cursor-pointer list-none items-center justify-between py-1 text-xs sm:text-sm [&::-webkit-details-marker]:hidden">
+              <span className="text-ilf-grey">Live Tarikah</span>
+              <span className="font-semibold tabular-nums text-ilf-gold">
+                {result
+                  ? `${form.currency} ${result.netDistributableProjection.formattedMajorUnits}`
+                  : 'Complete required fields'}
+              </span>
+            </summary>
+            {result ? (
+              <div className="border-t border-ilf-olive/20 pb-2 pt-2.5 text-xs text-ilf-grey">
+                One-third Wasiyyah limit:{' '}
+                <MoneyValue amount={result.stages.wasiyyah.oneThirdLimit} currency={form.currency} />
+              </div>
+            ) : null}
+          </details>
+          <div className="mt-2 flex items-center justify-between gap-3 border-t border-ilf-olive/20 pt-2">
+            <Link href="/family-tree" className="inline-flex min-h-11 items-center rounded-full px-3 text-xs font-medium text-ilf-ivory sm:text-sm">
+              ← Family Tree
+            </Link>
+            <button
+              type="button"
+              onClick={calculateAndDistribute}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full bg-ilf-gold px-5 text-xs font-semibold text-ilf-deep shadow-xs transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold sm:text-sm"
+            >
+              Calculate &amp; distribute →
+            </button>
+          </div>
         </div>
       </div>
 
       <footer className={reportVisible ? 'hidden' : 'mx-auto hidden max-w-[1440px] items-center justify-between px-10 pb-8 lg:flex'}>
-        <Link href="/family-tree" className="inline-flex min-h-11 items-center px-3 text-sm text-ilf-ivory hover:text-ilf-gold">
+        <Link href="/family-tree" className="inline-flex min-h-11 items-center rounded-full px-4 text-sm text-ilf-ivory transition-colors hover:text-ilf-gold">
           ← Back to Family Tree
         </Link>
         <button
           type="button"
           onClick={calculateAndDistribute}
-          className="inline-flex min-h-12 items-center justify-center border border-ilf-gold bg-ilf-gold px-5 text-sm font-semibold text-ilf-deep hover:bg-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+          className="inline-flex min-h-12 cursor-pointer items-center justify-center rounded-full bg-ilf-gold px-7 text-sm font-semibold text-ilf-deep shadow-xs transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
         >
           Calculate &amp; distribute
           <span aria-hidden="true" className="ml-2">→</span>

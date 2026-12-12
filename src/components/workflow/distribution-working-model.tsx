@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
+import { RotateCcw } from 'lucide-react';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { HEIR_DEFINITIONS } from '@/domain';
 import type { CurrencyCode, InheritanceCapacity } from '@/domain';
 import {
@@ -13,6 +15,7 @@ import type {
   ExactHeirDistributionLine,
   FaraizCalculationResult,
 } from '@/modules/faraiz-engine';
+import { useIlfTheme } from '@/components/theme/theme-toggle';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
 import { MoneyValue } from './exact-money';
 
@@ -86,6 +89,68 @@ const SEGMENT_TONES: readonly SegmentTone[] = [
     swatch: '#4A5046',
   },
 ];
+
+const DARK_CHART_FILLS = [
+  '#F0D58A',
+  '#F5F1E6',
+  '#686A5B',
+  '#B8984C',
+  '#A5A69D',
+  '#4A5046',
+] as const;
+
+const LIGHT_CHART_FILLS = [
+  '#876418',
+  '#222831',
+  '#686A5B',
+  '#B8984C',
+  '#5B616A',
+  '#4A5046',
+] as const;
+
+const subscribeClientMount = () => () => {};
+function useIsClientMounted(): boolean {
+  return useSyncExternalStore(
+    subscribeClientMount,
+    () => true,
+    () => false
+  );
+}
+
+interface ChartDatum {
+  readonly key: string;
+  readonly name: string;
+  readonly arabicName: string;
+  readonly percent: number;
+  readonly exactFraction: string;
+  readonly exactPercent: string;
+  readonly fill: string;
+}
+
+function ShareChartTooltip({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: ReadonlyArray<{ payload?: ChartDatum }>;
+}) {
+  const datum = active ? payload?.[0]?.payload : undefined;
+  if (!datum) {
+    return null;
+  }
+
+  return (
+    <div className="ilf-floating-bar rounded-xl px-3 py-2 text-xs shadow-lg">
+      <p lang="ar" dir="rtl" className="font-arabic text-sm text-ilf-gold">
+        {datum.arabicName}
+      </p>
+      <p className="font-semibold text-ilf-ivory">{datum.name}</p>
+      <p className="mt-1 font-mono text-[11px] text-ilf-gold">
+        {datum.exactFraction} · {datum.exactPercent}
+      </p>
+    </div>
+  );
+}
 
 function rationalPercentNumber(fraction: Rational): number {
   if (fraction.numerator <= 0n || fraction.denominator <= 0n) {
@@ -190,7 +255,7 @@ export function DistributionWorkingModel({
     return (
       <section
         aria-labelledby="distribution-blocked-heading"
-        className="border border-ilf-gold/60 bg-ilf-deep p-5 sm:p-6"
+        className="rounded-2xl border border-ilf-gold/60 bg-ilf-deep p-5 sm:p-6"
         aria-live="polite"
       >
         <p lang="ar" dir="rtl" className="font-arabic text-sm text-ilf-gold">
@@ -236,7 +301,7 @@ export function DistributionWorkingModel({
     return (
       <section
         aria-labelledby="distribution-zero-heading"
-        className="border border-ilf-olive/50 bg-ilf-deep p-5 sm:p-6"
+        className="rounded-2xl border border-ilf-olive/50 bg-ilf-deep p-5 sm:p-6"
         aria-live="polite"
       >
         <h2 id="distribution-zero-heading" className="text-lg font-semibold">
@@ -268,6 +333,8 @@ function CompletedDistribution({
 }) {
   const reduceMotion = useReducedMotion();
   const [highlightedKey, setHighlightedKey] = useState<string | null>(null);
+  const theme = useIlfTheme();
+  const isMounted = useIsClientMounted();
   const currency: CurrencyCode = result.currency;
 
   const hasFardStage = result.distributions.some(
@@ -294,6 +361,8 @@ function CompletedDistribution({
       : 0.45 + fardTotal * 0.22 + (fardTotal > 0 ? 0.25 : 0) + rankWithinStage * 0.22;
     const delay = reduceMotion ? 0 : Math.min(stepDelay, 2.2);
     const tone = SEGMENT_TONES[originalIndex % SEGMENT_TONES.length]!;
+    const fillPalette = theme === 'light' ? LIGHT_CHART_FILLS : DARK_CHART_FILLS;
+    const chartFill = fillPalette[originalIndex % fillPalette.length]!;
     const percent = rationalPercentNumber(line.groupFraction);
     return {
       key: getLineKey(line),
@@ -301,10 +370,30 @@ function CompletedDistribution({
       heir: HEIR_DEFINITIONS[line.heirId],
       delay,
       tone,
+      chartFill,
       percent,
       isZero: line.groupFraction.numerator === 0n,
     };
   });
+
+  const chartData: ChartDatum[] = animatedItems
+    .filter((item) => !item.isZero && item.percent > 0)
+    .map((item) => ({
+      key: item.key,
+      name:
+        item.line.depth !== undefined
+          ? `${item.heir.englishName} · Gen ${item.line.depth}`
+          : item.heir.englishName,
+      arabicName: item.heir.arabicName,
+      percent: item.percent,
+      exactFraction: formatFraction(item.line.groupFraction),
+      exactPercent: toPercentageString(item.line.groupFraction),
+      fill: item.chartFill,
+    }));
+
+  const highlightedItem = highlightedKey
+    ? animatedItems.find((item) => item.key === highlightedKey) ?? null
+    : null;
 
   const maxDelay = animatedItems.reduce(
     (max, item) => Math.max(max, item.delay),
@@ -347,7 +436,7 @@ function CompletedDistribution({
   return (
     <section
       aria-labelledby="distribution-model-heading"
-      className="overflow-hidden border border-ilf-gold/50 bg-ilf-deep"
+      className="overflow-hidden rounded-2xl border border-ilf-gold/50 bg-ilf-deep shadow-[var(--ilf-shadow-float)]"
       aria-live="polite"
     >
       {/* Header + Replay CTA */}
@@ -371,9 +460,9 @@ function CompletedDistribution({
           <button
             type="button"
             onClick={onReplay}
-            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 border border-ilf-gold/60 bg-ilf-midnight px-4 text-xs font-semibold tracking-wide text-ilf-gold transition-colors hover:bg-ilf-gold hover:text-ilf-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+            className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border border-ilf-gold/60 bg-ilf-midnight px-4 text-xs font-semibold tracking-wide text-ilf-gold transition-all hover:bg-ilf-gold hover:text-ilf-deep active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
           >
-            <span aria-hidden="true">↻</span>
+            <RotateCcw className="size-3.5" aria-hidden="true" />
             Replay Distribution
           </button>
         </div>
@@ -390,7 +479,7 @@ function CompletedDistribution({
                 delay: reduceMotion ? 0 : Math.min(step.delay, 1.5),
                 ease: 'easeOut',
               }}
-              className="border border-ilf-olive/40 bg-ilf-midnight px-4 py-3"
+              className="rounded-xl border border-ilf-olive/40 bg-ilf-midnight px-4 py-3"
             >
               <div className="flex items-center gap-2">
                 <motion.span
@@ -400,7 +489,7 @@ function CompletedDistribution({
                     duration: reduceMotion ? 0 : 0.35,
                     delay: reduceMotion ? 0 : Math.min(step.delay, 1.5),
                   }}
-                  className="inline-flex size-6 items-center justify-center border border-ilf-gold/70 text-[10px] font-semibold text-ilf-gold"
+                  className="inline-flex size-6 items-center justify-center rounded-full border border-ilf-gold/70 text-[10px] font-semibold text-ilf-gold"
                 >
                   {step.numeral}
                 </motion.span>
@@ -420,11 +509,11 @@ function CompletedDistribution({
           initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: -10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
-          className="relative mx-auto mt-7 max-w-md border-2 border-ilf-gold/75 bg-ilf-midnight px-6 py-5 text-center"
+          className="relative mx-auto mt-7 max-w-md rounded-2xl border-2 border-ilf-gold/75 bg-ilf-midnight px-6 py-5 text-center"
         >
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -inset-1.5 border border-ilf-gold/20"
+            className="pointer-events-none absolute -inset-1.5 rounded-[22px] border border-ilf-gold/20"
           />
           <motion.div
             aria-hidden="true"
@@ -454,16 +543,16 @@ function CompletedDistribution({
             Exact minor units: {formatFraction(result.netEstateMinorUnits)}
           </p>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-ilf-olive/30 pt-3 text-[11px] text-ilf-ivory">
-            <span className="border border-ilf-olive/50 px-2 py-0.5">
+            <span className="rounded-full border border-ilf-olive/50 px-2.5 py-0.5">
               Base {result.aslAlMasalah.toString()}
             </span>
-            <span className="border border-ilf-gold/40 px-2 py-0.5 text-ilf-gold">
+            <span className="rounded-full border border-ilf-gold/40 px-2.5 py-0.5 text-ilf-gold">
               {ADJUSTMENT_LABELS[result.adjustmentType]}
               {result.adjustedBase !== result.aslAlMasalah
                 ? ` → ${result.adjustedBase.toString()}`
                 : ''}
             </span>
-            <span className="border border-ilf-olive/50 px-2 py-0.5">
+            <span className="rounded-full border border-ilf-olive/50 px-2.5 py-0.5">
               Tashih {result.tashihBase.toString()} Siham
               {result.juzAlSahm > 1n ? ` (×${result.juzAlSahm.toString()})` : ''}
             </span>
@@ -504,8 +593,8 @@ function CompletedDistribution({
           </svg>
         </div>
 
-        {/* Whole-Estate Proportional Partition Ribbon */}
-        <div className="mx-auto max-w-4xl border border-ilf-olive/40 bg-ilf-midnight p-3 sm:p-4">
+        {/* Whole-Estate Proportional Partition Ribbon & Interactive Donut Chart */}
+        <div className="mx-auto max-w-4xl rounded-2xl border border-ilf-olive/40 bg-ilf-midnight p-3.5 sm:p-5">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-medium text-ilf-ivory">
               Proportional Estate Split (100% Conservation)
@@ -514,17 +603,17 @@ function CompletedDistribution({
               initial={reduceMotion ? false : { opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: reduceMotion ? 0 : 0.4, delay: settlementDelay }}
-              className="text-[11px] font-medium text-ilf-gold"
+              className="rounded-full border border-ilf-gold/40 bg-ilf-gold/10 px-2.5 py-0.5 text-[11px] font-medium text-ilf-gold"
             >
-              {result.distributions.filter((line) => line.groupFraction.numerator > 0n).length}{' '}
-              receiving {result.distributions.filter((line) => line.groupFraction.numerator > 0n).length === 1 ? 'group' : 'groups'} · Exact 1/1
+              {chartData.length}{' '}
+              receiving {chartData.length === 1 ? 'group' : 'groups'} · Exact 1/1
             </motion.span>
           </div>
 
           <div
             role="list"
             aria-label="Proportional estate share bar"
-            className="flex h-11 w-full overflow-hidden border border-ilf-olive/40 bg-ilf-deep"
+            className="flex h-11 w-full overflow-hidden rounded-full border border-ilf-olive/40 bg-ilf-deep"
           >
             {animatedItems.map((item) => {
               if (item.isZero || item.percent <= 0) {
@@ -579,7 +668,7 @@ function CompletedDistribution({
             })}
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5">
+          <div className="mt-3 flex flex-wrap gap-2">
             {animatedItems.map((item) => (
               <button
                 key={`${item.key}-legend`}
@@ -591,15 +680,17 @@ function CompletedDistribution({
                     current === item.key ? null : item.key
                   )
                 }
-                className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-[11px] transition-opacity ${
-                  highlightedKey === null || highlightedKey === item.key
-                    ? 'text-ilf-ivory opacity-100'
-                    : 'text-ilf-grey opacity-50'
+                className={`inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-all ${
+                  highlightedKey === item.key
+                    ? 'border-ilf-gold bg-ilf-gold/10 text-ilf-ivory'
+                    : highlightedKey === null
+                      ? 'border-ilf-olive/40 bg-ilf-deep/60 text-ilf-ivory opacity-100'
+                      : 'border-ilf-olive/25 bg-ilf-deep/40 text-ilf-grey opacity-50'
                 }`}
               >
                 <span
                   aria-hidden="true"
-                  className="size-2.5 shrink-0 border border-ilf-olive/40"
+                  className="size-2.5 shrink-0 rounded-full border border-ilf-olive/40"
                   style={{
                     backgroundColor: item.isZero
                       ? 'transparent'
@@ -613,6 +704,159 @@ function CompletedDistribution({
               </button>
             ))}
           </div>
+
+          {/* Interactive Recharts Donut Chart + Share Breakdown */}
+          {chartData.length > 0 ? (
+            <div className="mt-5 grid gap-5 border-t border-ilf-olive/30 pt-5 md:grid-cols-[240px_minmax(0,1fr)] md:items-center">
+              <div className="relative mx-auto h-52 w-52 shrink-0">
+                {isMounted ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={chartData}
+                        dataKey="percent"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={56}
+                        outerRadius={84}
+                        paddingAngle={chartData.length > 1 ? 2.5 : 0}
+                        stroke="var(--ilf-midnight)"
+                        strokeWidth={2}
+                        isAnimationActive={!reduceMotion}
+                        animationDuration={650}
+                        onMouseEnter={(_, index) => {
+                          const entry = chartData[index];
+                          if (entry) {
+                            setHighlightedKey(entry.key);
+                          }
+                        }}
+                        onMouseLeave={() => setHighlightedKey(null)}
+                        onClick={(_, index) => {
+                          const entry = chartData[index];
+                          if (entry) {
+                            setHighlightedKey((current) =>
+                              current === entry.key ? null : entry.key
+                            );
+                          }
+                        }}
+                      >
+                        {chartData.map((entry) => {
+                          const active =
+                            highlightedKey === null ||
+                            highlightedKey === entry.key;
+                          return (
+                            <Cell
+                              key={entry.key}
+                              fill={entry.fill}
+                              fillOpacity={active ? 1 : 0.35}
+                              className="cursor-pointer outline-none"
+                            />
+                          );
+                        })}
+                      </Pie>
+                      <Tooltip content={<ShareChartTooltip />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="h-full w-full rounded-full border-4 border-ilf-olive/30" />
+                )}
+
+                <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-6 text-center">
+                  {highlightedItem ? (
+                    <>
+                      <span
+                        lang="ar"
+                        dir="rtl"
+                        className="font-arabic text-sm text-ilf-gold"
+                      >
+                        {highlightedItem.heir.arabicName}
+                      </span>
+                      <span className="mt-0.5 font-mono text-sm font-semibold text-ilf-ivory">
+                        {toPercentageString(highlightedItem.line.groupFraction)}
+                      </span>
+                      <span className="truncate max-w-full text-[10px] text-ilf-grey">
+                        {highlightedItem.heir.englishName}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-mono text-base font-semibold text-ilf-gold">
+                        100%
+                      </span>
+                      <span className="text-[10px] uppercase tracking-wider text-ilf-grey">
+                        Exact 1/1
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <p className="font-medium text-ilf-ivory">
+                    Interactive Share Visualisation
+                  </p>
+                  <p className="text-[11px] text-ilf-grey">
+                    Tap a slice or row to spotlight
+                  </p>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {animatedItems.map((item) => {
+                    const isActive = highlightedKey === item.key;
+                    const dimmed =
+                      highlightedKey !== null && highlightedKey !== item.key;
+                    return (
+                      <button
+                        key={`${item.key}-spotlight`}
+                        type="button"
+                        onMouseEnter={() => setHighlightedKey(item.key)}
+                        onMouseLeave={() => setHighlightedKey(null)}
+                        onClick={() =>
+                          setHighlightedKey((current) =>
+                            current === item.key ? null : item.key
+                          )
+                        }
+                        className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left transition-all active:scale-[0.99] ${
+                          isActive
+                            ? 'border-ilf-gold bg-ilf-deep'
+                            : 'border-ilf-olive/35 bg-ilf-deep/70 hover:border-ilf-gold/55'
+                        } ${dimmed ? 'opacity-50' : 'opacity-100'}`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className="size-2.5 shrink-0 rounded-full border border-ilf-olive/40"
+                            style={{
+                              backgroundColor: item.isZero
+                                ? 'transparent'
+                                : item.tone.swatch,
+                            }}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium text-ilf-ivory">
+                              {item.heir.englishName}
+                              {item.line.count > 1 ? ` (×${item.line.count})` : ''}
+                            </p>
+                            <p className="font-mono text-[10px] text-ilf-grey">
+                              {formatFraction(item.line.groupFraction)} ·{' '}
+                              {toPercentageString(item.line.groupFraction)}
+                            </p>
+                          </div>
+                        </div>
+                        <span className="shrink-0 text-right font-mono text-[11px] text-ilf-gold">
+                          <MoneyValue
+                            amount={item.line.groupAmountMinorUnits}
+                            currency={currency}
+                          />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -662,11 +906,11 @@ function CompletedDistribution({
                   },
                   scale: { duration: 0.2 },
                 }}
-                className={`relative cursor-pointer border bg-ilf-midnight p-4 transition-colors ${
+                className={`relative cursor-pointer rounded-2xl border bg-ilf-midnight p-4 transition-all sm:p-5 ${
                   isZero
                     ? 'border-dashed border-ilf-olive/50'
                     : highlightedKey === key
-                      ? 'border-ilf-gold'
+                      ? 'border-ilf-gold shadow-[0_8px_24px_rgba(240,213,138,0.08)]'
                       : 'border-ilf-olive/45'
                 }`}
               >
@@ -724,7 +968,7 @@ function CompletedDistribution({
                   </span>
                   <span
                     aria-hidden="true"
-                    className="size-2.5 border border-ilf-olive/40"
+                    className="size-2.5 rounded-full border border-ilf-olive/40"
                     style={{
                       backgroundColor: isZero ? 'transparent' : tone.swatch,
                     }}
@@ -753,7 +997,7 @@ function CompletedDistribution({
                       </p>
                     ) : null}
                   </div>
-                  <span className="border border-ilf-olive/50 px-2 py-1 text-[10px] text-ilf-grey">
+                  <span className="rounded-full border border-ilf-olive/50 px-2.5 py-1 text-[10px] text-ilf-grey">
                     {CAPACITY_LABELS[line.capacity] ?? line.capacity}
                   </span>
                 </div>
@@ -769,7 +1013,7 @@ function CompletedDistribution({
                       {toPercentageString(line.groupFraction)}
                     </span>
                   </div>
-                  <div className="h-2.5 w-full overflow-hidden border border-ilf-olive/35 bg-ilf-deep">
+                  <div className="h-2.5 w-full overflow-hidden rounded-full border border-ilf-olive/35 bg-ilf-deep">
                     <motion.div
                       initial={reduceMotion ? false : { width: '0%' }}
                       animate={{ width: `${percent}%` }}
@@ -778,7 +1022,7 @@ function CompletedDistribution({
                         delay: reduceMotion ? 0 : delay + 0.15,
                         ease: [0.22, 1, 0.36, 1],
                       }}
-                      className={`h-full ${isZero ? 'bg-transparent' : tone.bar}`}
+                      className={`h-full rounded-full ${isZero ? 'bg-transparent' : tone.bar}`}
                     />
                   </div>
                 </div>
@@ -848,7 +1092,7 @@ function CompletedDistribution({
           initial={reduceMotion ? false : { opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.45, delay: settlementDelay }}
-          className="mt-7 flex flex-wrap items-center justify-between gap-3 border border-ilf-gold/40 bg-ilf-midnight px-4 py-3.5 text-xs"
+          className="mt-7 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ilf-gold/40 bg-ilf-midnight px-4 py-3.5 text-xs"
         >
           <div className="flex items-center gap-2.5">
             <EightFoldStar className="size-4 shrink-0 text-ilf-gold" />

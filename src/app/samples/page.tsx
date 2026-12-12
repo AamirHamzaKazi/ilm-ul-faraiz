@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { EightFoldStar } from '@/components/welcome/geometric-pattern';
-import { ThemeToggle } from '@/components/theme/theme-toggle';
+import { FloatingHeaderShell } from '@/components/layout/floating-header';
 import { WelcomeFooter } from '@/components/welcome/welcome-footer';
 import { SampleCasesView } from '@/components/samples/sample-cases-view';
 
@@ -14,41 +13,28 @@ export const metadata: Metadata = {
 export default function SamplesPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-ilf-midnight text-ilf-ivory">
-      <header className="border-b border-ilf-olive/30 bg-ilf-deep">
-        <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-5 py-4 md:px-8 xl:px-10">
-          <Link
-            href="/"
-            className="inline-flex min-h-11 items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-          >
-            <EightFoldStar className="size-6 shrink-0" />
-            <span>
-              <span className="block text-sm font-semibold tracking-[0.18em] text-ilf-ivory">
-                ILM-UL-FARAIZ
-              </span>
-              <span className="block text-xs text-ilf-grey">Sample Cases</span>
-            </span>
-          </Link>
-
-          <nav aria-label="Primary" className="flex flex-wrap items-center gap-4">
+      <FloatingHeaderShell
+        subtitle="Sample Cases"
+        rightSlot={
+          <>
             <Link
               href="/methodology"
-              className="inline-flex min-h-11 items-center text-sm text-ilf-ivory transition-colors hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+              className="hidden min-h-10 items-center rounded-full px-3 text-xs font-medium text-ilf-ivory/90 transition-colors hover:bg-ilf-olive/15 hover:text-ilf-gold sm:inline-flex"
             >
-              Methodology &amp; Sources
+              Methodology
             </Link>
             <Link
               href="/start"
-              className="inline-flex min-h-11 items-center bg-ilf-gold px-5 text-sm font-semibold text-ilf-deep transition-colors hover:bg-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+              className="inline-flex min-h-10 items-center rounded-full bg-ilf-gold px-4 text-xs font-semibold text-ilf-deep transition-all hover:bg-ilf-ivory active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
             >
-              Begin Calculation →
+              Begin →
             </Link>
-            <ThemeToggle />
-          </nav>
-        </div>
-      </header>
+          </>
+        }
+      />
 
-      <main className="mx-auto w-full max-w-[1040px] flex-1 space-y-10 px-5 py-12 md:px-8 md:py-16">
-        <section className="space-y-3 border-b border-ilf-olive/30 pb-8">
+      <main className="mx-auto w-full max-w-[1040px] flex-1 space-y-10 px-4 py-10 sm:px-6 md:px-8 md:py-14">
+        <section className="space-y-3 border-b border-ilf-olive/25 pb-8">
           <p className="text-xs font-semibold tracking-[0.18em] text-ilf-gold uppercase">
             Worked Demonstrations
           </p>
