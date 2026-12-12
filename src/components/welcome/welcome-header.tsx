@@ -37,24 +37,18 @@ export function WelcomeHeader() {
 
   return (
     <header
-      className={`sticky top-0 z-30 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isScrolled
-          ? 'pointer-events-none px-2.5 pt-2 sm:px-5 sm:pt-3'
-          : 'px-0 pt-0'
-      }`}
+      data-scrolled={isScrolled ? 'true' : 'false'}
+      className="ilf-header-outer sticky top-0 z-30 pointer-events-none"
     >
       <div
-        className={`relative mx-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isScrolled
-            ? 'ilf-header-scrolled pointer-events-auto max-w-[1380px] rounded-2xl'
-            : 'ilf-header-rest max-w-full rounded-none'
-        }`}
+        data-scrolled={isScrolled ? 'true' : 'false'}
+        className="ilf-header-surface pointer-events-auto relative"
       >
         <div
-          className={`mx-auto flex items-center justify-between gap-3 transition-all duration-300 ${
+          className={`mx-auto flex max-w-[1360px] items-center justify-between gap-3 transition-[height,padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isScrolled
-              ? 'h-15 px-4 sm:h-[70px] sm:px-6'
-              : 'max-w-[1380px] h-16 px-4 sm:h-[82px] sm:px-7 lg:px-10'
+              ? 'h-15 px-4 sm:h-[70px] sm:px-6 lg:px-8'
+              : 'h-16 px-4 sm:h-[82px] sm:px-6 lg:px-8'
           }`}
         >
           <Link

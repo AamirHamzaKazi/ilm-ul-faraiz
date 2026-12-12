@@ -12,20 +12,31 @@ export interface WorkflowStepItem {
   readonly status: 'completed' | 'current' | 'upcoming';
 }
 
+let scrolledSnapshot = false;
+
+function getScrolledSnapshot(): boolean {
+  return scrolledSnapshot;
+}
+
 function subscribeScroll(callback: () => void): () => void {
   if (typeof window === 'undefined') {
     return () => {};
   }
-  window.addEventListener('scroll', callback, { passive: true });
-  return () => window.removeEventListener('scroll', callback);
+  const update = () => {
+    const y = window.scrollY;
+    const next = scrolledSnapshot ? y > 8 : y > 24;
+    if (next !== scrolledSnapshot) {
+      scrolledSnapshot = next;
+      callback();
+    }
+  };
+  scrolledSnapshot = window.scrollY > 24;
+  window.addEventListener('scroll', update, { passive: true });
+  return () => window.removeEventListener('scroll', update);
 }
 
-export function useIsScrolled(threshold = 18): boolean {
-  return useSyncExternalStore(
-    subscribeScroll,
-    () => (typeof window !== 'undefined' ? window.scrollY > threshold : false),
-    () => false
-  );
+export function useIsScrolled(): boolean {
+  return useSyncExternalStore(subscribeScroll, getScrolledSnapshot, () => false);
 }
 
 export function FloatingHeaderShell({
@@ -46,24 +57,18 @@ export function FloatingHeaderShell({
   return (
     <header
       aria-label={ariaLabel}
-      className={`no-print sticky top-0 z-30 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        isScrolled
-          ? 'pointer-events-none px-2.5 pt-2 sm:px-5 sm:pt-3'
-          : 'px-0 pt-0'
-      }`}
+      data-scrolled={isScrolled ? 'true' : 'false'}
+      className="ilf-header-outer no-print sticky top-0 z-30 pointer-events-none"
     >
       <div
-        className={`mx-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isScrolled
-            ? 'ilf-header-scrolled pointer-events-auto max-w-[1380px] rounded-2xl'
-            : 'ilf-header-rest max-w-full rounded-none'
-        }`}
+        data-scrolled={isScrolled ? 'true' : 'false'}
+        className="ilf-header-surface pointer-events-auto"
       >
         <div
-          className={`mx-auto flex items-center justify-between gap-3 transition-all duration-300 ${
+          className={`mx-auto flex max-w-[1360px] items-center justify-between gap-3 transition-[min-height,padding] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isScrolled
-              ? 'min-h-14 px-3.5 py-2 sm:min-h-[68px] sm:px-6'
-              : 'max-w-[1380px] min-h-16 px-4 py-2.5 sm:min-h-[78px] sm:px-7 lg:px-10'
+              ? 'min-h-14 px-4 py-1.5 sm:min-h-[68px] sm:px-6 lg:px-8'
+              : 'min-h-16 px-4 py-2 sm:min-h-[78px] sm:px-6 lg:px-8'
           }`}
         >
           <Link

@@ -72,16 +72,16 @@ export interface GenealogyLayout {
   readonly deceasedCenterY: number;
 }
 
-const RELATIVE_WIDTH = 184;
-const RELATIVE_HEIGHT = 210;
-const EXPANDED_IMPEDIMENT_HEIGHT = 180;
-const LINEAGE_WIDTH = 176;
-const LINEAGE_HEIGHT = 82;
-const DECEASED_WIDTH = 232;
-const DECEASED_HEIGHT = 174;
-const HORIZONTAL_GAP = 28;
-const VERTICAL_GAP = 54;
-const CANVAS_PADDING = 28;
+const RELATIVE_WIDTH = 216;
+const RELATIVE_HEIGHT = 284;
+const EXPANDED_IMPEDIMENT_HEIGHT = 220;
+const LINEAGE_WIDTH = 186;
+const LINEAGE_HEIGHT = 86;
+const DECEASED_WIDTH = 238;
+const DECEASED_HEIGHT = 186;
+const HORIZONTAL_GAP = 30;
+const VERTICAL_GAP = 60;
+const CANVAS_PADDING = 32;
 
 const PATH_LABELS: Readonly<Record<
   SiblingDescendantPath | AuntUncleClaimantPath,

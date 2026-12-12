@@ -215,8 +215,8 @@ function RelativeNode({
   return (
     <article
       data-genealogy-node={graphKey}
-      className={`relative flex w-full flex-col rounded-2xl border bg-ilf-deep px-3.5 py-3 transition-all duration-200 ease-out ${
-        isMobileLayout ? 'min-h-[210px]' : 'h-full'
+      className={`ilf-editorial-card relative flex w-full flex-col rounded-2xl border bg-ilf-deep px-3.5 py-3 transition-all duration-200 ease-out ${
+        isMobileLayout ? 'min-h-[276px]' : 'h-full'
       } ${
         selected
           ? 'border-ilf-gold shadow-sm ring-1 ring-ilf-gold/30'
@@ -229,40 +229,49 @@ function RelativeNode({
         type="button"
         onClick={() => onInspect(node, graphKey, displayLabel)}
         aria-pressed={selected}
-        className="min-h-11 w-full rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+        className="flex w-full shrink-0 flex-col rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
       >
         <span
           lang="ar"
           dir="rtl"
-          className="block truncate font-arabic text-base text-ilf-gold"
+          className="block w-full truncate font-arabic text-base leading-snug text-ilf-gold"
         >
           {node.arabicName}
         </span>
-        <span className="mt-1 block min-h-8 text-xs font-semibold leading-snug text-ilf-ivory">
+        <span className="mt-1 block min-h-[2.85rem] text-xs font-semibold leading-snug text-ilf-ivory">
           {displayName}
         </span>
-        <span className="block truncate text-[10px] text-ilf-grey">
+        <span className="mt-0.5 block w-full truncate text-[10px] text-ilf-grey">
           {node.transliteration}
         </span>
-        {count > 0 ? (
-          <span
-            className={`mt-1.5 inline-block max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-medium ${getStatusClass(node.status)}`}
-          >
-            {getStatusLabel(node.status)}
-          </span>
-        ) : definition.safeguardBlocker ? (
-          <span className="mt-1.5 inline-block rounded-full border border-ilf-gold/30 px-2 py-0.5 text-[10px] text-ilf-gold/85">
-            Safeguard applies
-          </span>
-        ) : null}
+        <span className="mt-2 flex min-h-6 w-full items-center">
+          {count > 0 ? (
+            <span
+              className={`inline-flex max-w-full items-center truncate rounded-full px-2.5 py-0.5 text-[10px] font-medium ${getStatusClass(node.status)}`}
+            >
+              {getStatusLabel(node.status)}
+            </span>
+          ) : definition.safeguardBlocker ? (
+            <span className="inline-flex max-w-full items-center truncate rounded-full border border-ilf-gold/30 px-2.5 py-0.5 text-[10px] text-ilf-gold/85">
+              Safeguard applies
+            </span>
+          ) : (
+            <span
+              aria-hidden="true"
+              className="inline-flex items-center rounded-full border border-ilf-olive/20 px-2.5 py-0.5 text-[10px] text-ilf-grey/60"
+            >
+              Unselected
+            </span>
+          )}
+        </span>
       </button>
 
       <div
         role="group"
         aria-label={`${displayName} count`}
-        className="mt-auto flex min-h-11 items-center justify-between gap-1 border-t border-ilf-olive/20 pt-1.5"
+        className="mt-2.5 flex min-h-11 shrink-0 items-center justify-between gap-1 border-t border-ilf-olive/20 pt-2"
       >
-        <span className="text-[10px] font-medium text-ilf-grey">Living</span>
+        <span className="text-[11px] font-medium text-ilf-grey">Living</span>
         <div className="inline-flex items-center gap-0.5">
           <button
             type="button"
@@ -292,15 +301,18 @@ function RelativeNode({
       </div>
 
       {count > 0 ? (
-        <div className="relative mt-2 border-t border-ilf-olive/25 pt-1.5">
+        <div className="relative mt-1.5 shrink-0 border-t border-ilf-olive/20 pt-1.5">
           <button
             type="button"
             aria-expanded={impedimentsOpen}
             aria-controls={`${instanceId}-impediments`}
             onClick={() => onImpedimentsToggle(graphKey)}
-            className="min-h-8 w-full py-1 text-left text-[10px] text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+            className="flex min-h-8 w-full cursor-pointer items-center justify-between rounded-lg px-1 py-1 text-left text-[11px] font-medium text-ilf-grey transition-colors hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
           >
-            {impedimentsOpen ? 'Hide impediments' : 'Record impediments'}
+            <span>{impedimentsOpen ? 'Hide impediments' : 'Record impediments'}</span>
+            <span aria-hidden="true" className="text-xs text-ilf-gold">
+              {impedimentsOpen ? '−' : '+'}
+            </span>
           </button>
           <div
             id={`${instanceId}-impediments`}
@@ -312,16 +324,15 @@ function RelativeNode({
             }`}
           >
             <div className="min-h-0 overflow-hidden">
-              <div className="space-y-2 pt-2">
-                <p className="mb-2 text-[10px] leading-relaxed text-ilf-grey">
-                  Enter affected claimant counts only. Disputed circumstances
-                  trigger scholarly review.
+              <div className="mt-1.5 space-y-2 rounded-xl border border-ilf-olive/25 bg-ilf-midnight/55 p-2.5">
+                <p className="text-[10px] leading-snug text-ilf-grey">
+                  Affected claimants only. Disputed cases trigger review.
                 </p>
                 {IMPEDIMENT_FIELDS.map(({ key, label }) => (
                   <label
                     key={key}
                     htmlFor={`${instanceId}-${key}`}
-                    className="flex items-center justify-between gap-2 text-[10px] text-ilf-ivory"
+                    className="flex items-center justify-between gap-2 text-[10px] leading-tight text-ilf-ivory"
                   >
                     <span>{label}</span>
                     <input
@@ -342,7 +353,7 @@ function RelativeNode({
                             : Number(event.currentTarget.value)
                         )
                       }
-                      className="min-h-9 w-14 rounded-lg border border-ilf-olive/45 bg-ilf-midnight px-1 text-center text-xs tabular-nums text-ilf-ivory focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
+                      className="h-8 w-12 shrink-0 rounded-lg border border-ilf-olive/45 bg-ilf-midnight px-1 text-center text-xs tabular-nums text-ilf-ivory focus:border-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
                     />
                   </label>
                 ))}
@@ -350,7 +361,16 @@ function RelativeNode({
             </div>
           </div>
         </div>
-      ) : null}
+      ) : (
+        <div
+          aria-hidden="true"
+          className="mt-1.5 flex min-h-9 shrink-0 items-center border-t border-ilf-olive/15 px-1 pt-1.5"
+        >
+          <span className="text-[10px] text-ilf-grey/50">
+            Impediments available once added
+          </span>
+        </div>
+      )}
     </article>
   );
 }
