@@ -26,6 +26,7 @@ const CAPACITY_LABELS: Readonly<Record<string, string>> = {
   ASABAH_MAA_AL_GHAYR: 'Residuary · Asabah ma’a al-ghayr',
   FARD_AND_ASABAH: 'Fixed share + residuary',
   FARD_AND_RADD: 'Fixed share + Radd',
+  DHAWU_AL_ARHAM: 'Distant kindred · Ahl al-Qarabah',
 };
 
 const ADJUSTMENT_LABELS: Readonly<
@@ -194,6 +195,9 @@ function getStageLabel(
       ? 'Stage 1 · Fard (‘Awl adjusted)'
       : 'Stage 1 · Fixed Share (Fard)';
   }
+  if (capacity === 'DHAWU_AL_ARHAM') {
+    return 'Stage 2 · Dhawu al-Arham (Tier 6)';
+  }
   return 'Stage 2 · Residuary (Asabah)';
 }
 
@@ -340,9 +344,13 @@ function CompletedDistribution({
   const hasFardStage = result.distributions.some(
     (line) => getStageRank(line.capacity) === 1
   );
+  const hasDhawuStage = result.distributions.some(
+    (line) => line.capacity === 'DHAWU_AL_ARHAM'
+  );
   const hasAsabahStage = result.distributions.some(
     (line) =>
-      getStageRank(line.capacity) === 2 ||
+      (getStageRank(line.capacity) === 2 &&
+        line.capacity !== 'DHAWU_AL_ARHAM') ||
       line.capacity === 'FARD_AND_ASABAH'
   );
 
@@ -427,7 +435,9 @@ function CompletedDistribution({
       numeral: hasFardStage ? '03' : '02',
       title: hasAsabahStage
         ? 'Residuary Balance (Asabah)'
-        : ADJUSTMENT_LABELS[result.adjustmentType],
+        : hasDhawuStage
+          ? 'Distant Kindred Allocation (Tier 6)'
+          : ADJUSTMENT_LABELS[result.adjustmentType],
       subtitle: `Base ${result.aslAlMasalah.toString()} · Tashih ${result.tashihBase.toString()} Siham`,
       delay: hasFardStage ? 0.45 + fardTotal * 0.22 : 0.42,
     },

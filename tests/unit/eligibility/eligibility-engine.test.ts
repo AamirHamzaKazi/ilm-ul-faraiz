@@ -597,7 +597,7 @@ describe('Hanafi Eligibility and Exclusion Engine', () => {
   });
 
   describe('Safeguards & Input Validation', () => {
-    it('blocks Dhawu al-Arham, Subsidiary Tiers 7-9, and sole-spouse surplus when reached, but rejects them cleanly when primary blood heirs block them', () => {
+    it('supports sole-spouse Radd and single closest-degree Dhawu al-Arham 4-class precedence while still guarding Tiers 7-9 and multi-claimant Dhawu al-Arham', () => {
       const blockedBySon = evaluateEligibility('male', [
         { heirId: 'son', count: 1 },
         { heirId: 'maternal_uncle_aunt_or_paternal_aunt', count: 1 },
@@ -618,12 +618,44 @@ describe('Hanafi Eligibility and Exclusion Engine', () => {
         { heirId: 'husband', count: 1 },
         { heirId: 'maternal_grandfather', count: 1, depth: 2 },
       ]);
-      expect(dhawuReached.hasBlockingSafeguard).toBe(true);
-      expect(
-        dhawuReached.safeguardNotices.some((n) => n.code === 'DHAWU-ARHAM-01')
-      ).toBe(true);
+      expect(dhawuReached.hasBlockingSafeguard).toBe(false);
+      expect(findRecord(dhawuReached.records, 'husband').status).toBe(
+        'ELIGIBLE_FARD'
+      );
       expect(
         findRecord(dhawuReached.records, 'maternal_grandfather').status
+      ).toBe('ELIGIBLE_DHAWU_AL_ARHAM');
+
+      const classPrecedence = evaluateEligibility('male', [
+        { heirId: 'daughters_child', count: 1, depth: 2 },
+        { heirId: 'maternal_grandfather', count: 1, depth: 2 },
+        { heirId: 'maternal_uncle_aunt_or_paternal_aunt', count: 1, depth: 2 },
+      ]);
+      expect(classPrecedence.hasBlockingSafeguard).toBe(false);
+      expect(
+        findRecord(classPrecedence.records, 'daughters_child').status
+      ).toBe('ELIGIBLE_DHAWU_AL_ARHAM');
+      expect(
+        findRecord(classPrecedence.records, 'maternal_grandfather').status
+      ).toBe('MAHJUB_HIRMAN');
+      expect(
+        findRecord(
+          classPrecedence.records,
+          'maternal_uncle_aunt_or_paternal_aunt'
+        ).status
+      ).toBe('MAHJUB_HIRMAN');
+
+      const multiClaimantDhawu = evaluateEligibility('male', [
+        { heirId: 'daughters_child', count: 2, depth: 2 },
+      ]);
+      expect(multiClaimantDhawu.hasBlockingSafeguard).toBe(true);
+      expect(
+        multiClaimantDhawu.safeguardNotices.some(
+          (n) => n.code === 'DHAWU-ARHAM-01'
+        )
+      ).toBe(true);
+      expect(
+        findRecord(multiClaimantDhawu.records, 'daughters_child').status
       ).toBe('SAFEGUARD_BLOCKED');
 
       const universalLegateeReached = evaluateEligibility('male', [
@@ -637,11 +669,20 @@ describe('Hanafi Eligibility and Exclusion Engine', () => {
       ).toBe(true);
 
       const soleSpouse = evaluateEligibility('male', [
-        { heirId: 'wife', count: 1 },
+        { heirId: 'wife', count: 2 },
       ]);
-      expect(soleSpouse.hasBlockingSafeguard).toBe(true);
+      expect(soleSpouse.hasBlockingSafeguard).toBe(false);
+      const soleWifeRec = findRecord(soleSpouse.records, 'wife');
+      expect(soleWifeRec.status).toBe('ELIGIBLE_RADD');
+      expect(soleWifeRec.capacity).toBe('FARD_AND_RADD');
+
+      const spouseWithSubsidiary = evaluateEligibility('male', [
+        { heirId: 'wife', count: 1 },
+        { heirId: 'mawla_al_muwalah', count: 1 },
+      ]);
+      expect(spouseWithSubsidiary.hasBlockingSafeguard).toBe(true);
       expect(
-        soleSpouse.safeguardNotices.some(
+        spouseWithSubsidiary.safeguardNotices.some(
           (n) => n.code === 'RADD-SPOUSE-TIERS-01'
         )
       ).toBe(true);

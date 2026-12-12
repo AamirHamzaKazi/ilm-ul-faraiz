@@ -440,7 +440,7 @@ export const HEIR_DEFINITIONS: Readonly<Record<HeirId, HeirDefinition>> = {
     maxCount: 1,
     supportsDepth: true,
     ruleIds: ['ILF-HAD-009', 'ILF-CLS-005'],
-    safeguardBlocker: 'DHAWU-ARHAM-01',
+    safeguardBlocker: null,
   },
   sisters_or_non_agnatic_siblings_child: {
     id: 'sisters_or_non_agnatic_siblings_child',

@@ -234,18 +234,33 @@ describe('Faraiz candidate calculations', () => {
     );
   });
 
-  it('blocks unresolved Dhawu al-Arham allocation rather than fabricating a share', () => {
-    const report = evaluateEligibility('male', [
-      { heirId: 'maternal_uncle_aunt_or_paternal_aunt', count: 1 },
+  it('blocks multi-claimant unresolved Dhawu al-Arham allocation while resolving single closest-degree Tier 6 allocation', () => {
+    const singleReport = evaluateEligibility('male', [
+      { heirId: 'maternal_uncle_aunt_or_paternal_aunt', count: 1, depth: 2 },
     ]);
-    const outcome = calculateCandidateShares({
+    const singleOutcome = calculateCandidateShares({
       currency: 'USD',
-      netEstateMinorUnits: createRational(1n),
-      eligibilityRecords: report.records,
+      netEstateMinorUnits: createRational(100n),
+      eligibilityRecords: singleReport.records,
       unimpededSiblingCount: 0,
     });
+    expect(singleOutcome.ok).toBe(true);
+    if (singleOutcome.ok) {
+      expect(singleOutcome.result.distributions[0]?.groupFraction).toEqual(
+        createRational(1n)
+      );
+    }
 
-    expect(outcome).toMatchObject({
+    const multiReport = evaluateEligibility('male', [
+      { heirId: 'maternal_uncle_aunt_or_paternal_aunt', count: 2, depth: 2 },
+    ]);
+    const multiOutcome = calculateCandidateShares({
+      currency: 'USD',
+      netEstateMinorUnits: createRational(1n),
+      eligibilityRecords: multiReport.records,
+      unimpededSiblingCount: 0,
+    });
+    expect(multiOutcome).toMatchObject({
       ok: false,
       code: 'UNSUPPORTED_CANDIDATE_SCENARIO',
     });
@@ -546,10 +561,57 @@ describe('Faraiz public calculation flow', () => {
     );
   });
 
-  it('blocks unresolved distant-kindred and special-case inputs with no shares', () => {
+  it('awards full 1/1 via Radd to sole surviving Husband or Wife/Wives under adopted later Hanafi fatwa', () => {
+    const husbandOnly = completed('female', [{ heirId: 'husband', count: 1 }]);
+    expect(husbandOnly.adjustmentType).toBe('RADD');
+    expect(fraction(husbandOnly, 'husband').groupFraction).toEqual(
+      createRational(1n)
+    );
+    expect(fraction(husbandOnly, 'husband').capacity).toBe('FARD_AND_RADD');
+
+    const threeWivesOnly = completed('male', [{ heirId: 'wife', count: 3 }]);
+    expect(threeWivesOnly.adjustmentType).toBe('RADD');
+    expect(threeWivesOnly.tashihBase).toBe(3n);
+    expect(fraction(threeWivesOnly, 'wife').groupFraction).toEqual(
+      createRational(1n)
+    );
+    expect(fraction(threeWivesOnly, 'wife').perPersonFraction).toEqual(
+      createRational(1n, 3n)
+    );
+  });
+
+  it('calculates unambiguous single closest-degree Dhawu al-Arham and Spouse + Tier 6 cases', () => {
+    const husbandAndGrandfather = completed('female', [
+      { heirId: 'husband', count: 1 },
+      { heirId: 'maternal_grandfather', count: 1, depth: 2 },
+    ]);
+    expect(fraction(husbandAndGrandfather, 'husband').groupFraction).toEqual(
+      createRational(1n, 2n)
+    );
+    expect(
+      fraction(husbandAndGrandfather, 'maternal_grandfather').groupFraction
+    ).toEqual(createRational(1n, 2n));
+    expect(
+      fraction(husbandAndGrandfather, 'maternal_grandfather').capacity
+    ).toBe('DHAWU_AL_ARHAM');
+
+    const wifeAndClassHierarchy = completed('male', [
+      { heirId: 'wife', count: 1 },
+      { heirId: 'daughters_child', count: 1, depth: 2 },
+      { heirId: 'maternal_grandfather', count: 1, depth: 2 },
+    ]);
+    expect(fraction(wifeAndClassHierarchy, 'wife').groupFraction).toEqual(
+      createRational(1n, 4n)
+    );
+    expect(
+      fraction(wifeAndClassHierarchy, 'daughters_child').groupFraction
+    ).toEqual(createRational(3n, 4n));
+  });
+
+  it('blocks multi-claimant distant-kindred and special-case inputs with no shares', () => {
     const distantKindred = engine.calculate(
       makePublicInputFor('male', [
-        { heirId: 'maternal_uncle_aunt_or_paternal_aunt', count: 1 },
+        { heirId: 'maternal_uncle_aunt_or_paternal_aunt', count: 2 },
       ])
     );
     expect(distantKindred.status).toBe('BLOCKED_SAFEGUARD');

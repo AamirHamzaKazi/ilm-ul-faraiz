@@ -69,6 +69,8 @@ function getStatusLabel(status: EligibilityTreeNode['status']): string {
       return 'Fard + Asabah';
     case 'ELIGIBLE_RADD':
       return 'Radd';
+    case 'ELIGIBLE_DHAWU_AL_ARHAM':
+      return 'Dhawu al-Arham';
     case 'MAHJUB_NUQSAN':
       return 'Reduced · Nuqsan';
     case 'MAHJUB_HIRMAN':

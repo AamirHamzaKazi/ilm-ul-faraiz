@@ -375,7 +375,7 @@ export const RULE_REGISTRY: Readonly<Record<RuleId, RuleDefinition>> = {
     title: 'Tier 6 — Dhawu al-Arham via Ahl al-Qarabah',
     schoolScope: 'HANAFI_SPECIFIC',
     verificationStatus: PARTIALLY_UNVERIFIED,
-    safeguardPolicy: 'BLOCK_AND_REFER_SCHOLAR',
+    safeguardPolicy: 'ALLOW_WITH_PROVISIONAL_NOTICE',
     openQuestionIds: ['DHAWU-ARHAM-01'],
     phase1Doc: 'docs/phase-1/06-heir-classification.md',
   },

@@ -72,6 +72,7 @@ export type EligibilityStatus =
   | 'ELIGIBLE_ASABAH'
   | 'ELIGIBLE_DUAL'
   | 'ELIGIBLE_RADD'
+  | 'ELIGIBLE_DHAWU_AL_ARHAM'
   | 'MAHJUB_NUQSAN'
   | 'MAHJUB_HIRMAN'
   | 'MAHRUM'
@@ -144,7 +145,8 @@ export type InheritanceCapacity =
   | 'ASABAH_BI_GHAYRIHI'
   | 'ASABAH_MAA_AL_GHAYR'
   | 'FARD_AND_ASABAH'
-  | 'FARD_AND_RADD';
+  | 'FARD_AND_RADD'
+  | 'DHAWU_AL_ARHAM';
 
 export interface HeirDistributionLine {
   readonly heirId: HeirId;

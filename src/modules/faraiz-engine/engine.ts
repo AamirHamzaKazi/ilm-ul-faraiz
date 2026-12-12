@@ -72,6 +72,7 @@ const ELIGIBILITY_STATUSES: ReadonlySet<string> = new Set([
   'ELIGIBLE_ASABAH',
   'ELIGIBLE_DUAL',
   'ELIGIBLE_RADD',
+  'ELIGIBLE_DHAWU_AL_ARHAM',
   'MAHJUB_NUQSAN',
   'MAHJUB_HIRMAN',
   'MAHRUM',
@@ -86,6 +87,7 @@ const INHERITANCE_CAPACITIES: ReadonlySet<string> = new Set([
   'ASABAH_MAA_AL_GHAYR',
   'FARD_AND_ASABAH',
   'FARD_AND_RADD',
+  'DHAWU_AL_ARHAM',
 ]);
 
 function isObjectRecord(value: unknown): value is Record<string, unknown> {
@@ -548,10 +550,20 @@ function collectUnsupportedNotices(
   const notices = [...report.safeguardNotices];
   const active = report.records.filter((record) => record.eligibleCount > 0);
 
+  const activeDhawuRecords = active.filter(
+    (record) => HEIR_DEFINITIONS[record.heirId].category === 'DHAWU_AL_ARHAM'
+  );
   for (const record of active) {
     const definition = HEIR_DEFINITIONS[record.heirId];
     if (definition.category === 'DHAWU_AL_ARHAM') {
-      notices.push(createOpenQuestionNotice('DHAWU-ARHAM-01'));
+      if (
+        activeDhawuRecords.length > 1 ||
+        record.eligibleCount !== 1 ||
+        record.depth !== 2 ||
+        record.capacity !== 'DHAWU_AL_ARHAM'
+      ) {
+        notices.push(createOpenQuestionNotice('DHAWU-ARHAM-01'));
+      }
     } else if (definition.category === 'SUBSIDIARY') {
       notices.push(createOpenQuestionNotice('RADD-SPOUSE-TIERS-01'));
       if (record.heirId === 'universal_legatee') {
@@ -579,7 +591,18 @@ function collectUnsupportedNotices(
       HEIR_DEFINITIONS[record.heirId].category !== 'DHAWU_AL_ARHAM' &&
       HEIR_DEFINITIONS[record.heirId].category !== 'SUBSIDIARY'
   );
-  if (hasSpouse && !hasBloodPrimary) {
+  const isPureSoleSpouseRadd =
+    active.length === 1 &&
+    hasSpouse &&
+    active[0]!.capacity === 'FARD_AND_RADD';
+  const hasActiveSubsidiary = active.some(
+    (record) => HEIR_DEFINITIONS[record.heirId].category === 'SUBSIDIARY'
+  );
+  if (
+    hasSpouse &&
+    !hasBloodPrimary &&
+    (hasActiveSubsidiary || (activeDhawuRecords.length === 0 && !isPureSoleSpouseRadd))
+  ) {
     notices.push(createOpenQuestionNotice('RADD-SPOUSE-TIERS-01'));
   }
 
@@ -678,12 +701,18 @@ function requiredRulesForEligibility(
   const hasAsabah = active.some(
     (record) => record.capacity !== null && ASABAH_CAPACITIES.has(record.capacity)
   );
+  const hasDhawu = active.some(
+    (record) => record.capacity === 'DHAWU_AL_ARHAM'
+  );
   const required: FaraizRuleId[] = [];
   if (hasFixed) {
     required.push('FEC-FARD-01');
   }
   if (hasAsabah) {
     required.push('FEC-ASABAH-01');
+  }
+  if (hasDhawu) {
+    required.push('FEC-DHAWU-01');
   }
   return Object.freeze(required);
 }
@@ -846,14 +875,23 @@ function createFaraizEngine(): FaraizCalculationEngine {
       );
     }
 
-    const hasSurvivingSpouse = report.records.some(
+    const eligibleActive = report.records.filter(
+      (record) => record.eligibleCount > 0
+    );
+    const hasSurvivingSpouse = eligibleActive.some(
+      (record) => record.heirId === 'husband' || record.heirId === 'wife'
+    );
+    const hasEligibleBloodNonSpouse = eligibleActive.some(
       (record) =>
-        record.eligibleCount > 0 &&
-        (record.heirId === 'husband' || record.heirId === 'wife')
+        record.heirId !== 'husband' &&
+        record.heirId !== 'wife' &&
+        HEIR_DEFINITIONS[record.heirId].category !== 'DHAWU_AL_ARHAM' &&
+        HEIR_DEFINITIONS[record.heirId].category !== 'SUBSIDIARY'
     );
     if (
       candidate.result.adjustmentType === 'RADD' &&
-      hasSurvivingSpouse
+      hasSurvivingSpouse &&
+      hasEligibleBloodNonSpouse
     ) {
       const spouseRaddNotice = createOpenQuestionNotice(
         'RADD-SPOUSE-EXAMPLE-01'

@@ -1520,15 +1520,34 @@ export function evaluateEligibility(
   }
 
   const dedupedBloodPrimaryIds = deduplicateHeirIds(eligibleBloodPrimaryHeirIds);
+  const DHAWU_ASNAF_ORDER: Readonly<Record<string, number>> = {
+    daughters_child: 1,
+    maternal_grandfather: 2,
+    sisters_or_non_agnatic_siblings_child: 3,
+    maternal_uncle_aunt_or_paternal_aunt: 4,
+  };
 
   // Second pass: evaluate Tier 6 (Dhawu al-Arham) and Tiers 7-9 (Subsidiary claimants).
-  for (const entry of activeEntries) {
-    if (recordByEntryIndex.has(entry.index)) {
-      continue;
-    }
-    const def = HEIR_DEFINITIONS[entry.heirId];
+  const pendingSecondaryEntries = activeEntries.filter(
+    (entry) => !recordByEntryIndex.has(entry.index)
+  );
+  const activeDhawuEntries =
+    dedupedBloodPrimaryIds.length === 0
+      ? pendingSecondaryEntries.filter(
+          (entry) =>
+            HEIR_DEFINITIONS[entry.heirId].category === 'DHAWU_AL_ARHAM'
+        )
+      : [];
+  const activeSubsidiaryEntries =
+    dedupedBloodPrimaryIds.length === 0
+      ? pendingSecondaryEntries.filter(
+          (entry) => HEIR_DEFINITIONS[entry.heirId].category === 'SUBSIDIARY'
+        )
+      : [];
 
-    if (dedupedBloodPrimaryIds.length > 0) {
+  if (dedupedBloodPrimaryIds.length > 0) {
+    for (const entry of pendingSecondaryEntries) {
+      const def = HEIR_DEFINITIONS[entry.heirId];
       const rules: RuleId[] =
         def.category === 'DHAWU_AL_ARHAM'
           ? ['ILF-CLS-004', 'ILF-CLS-005', 'ILF-TRM-004']
@@ -1551,75 +1570,229 @@ export function evaluateEligibility(
           ruleIds: rules,
         })
       );
-      continue;
     }
-
-    if (def.category === 'DHAWU_AL_ARHAM') {
-      safeguards.push(
-        createOpenQuestionSafeguardNotice(
-          'DHAWU-ARHAM-01',
-          'Distant Kindred (Dhawu al-Arham — Tier 6) Requires Scholarly Review'
+  } else {
+    if (activeDhawuEntries.length > 0) {
+      const minClassRank = Math.min(
+        ...activeDhawuEntries.map(
+          (entry) => DHAWU_ASNAF_ORDER[entry.heirId] ?? 99
         )
       );
-      recordByEntryIndex.set(
-        entry.index,
-        buildRecord({
-          entry,
-          eligibleCount: 0,
-          isEligible: false,
-          capacity: null,
-          status: 'SAFEGUARD_BLOCKED',
-          arabicTerm: 'ذوو الأرحام (أهل القرابة — موقوف للمراجعة الفقهية)',
-          reasonEnglish: `${def.englishName} is reached at Tier 6 because no blood-related Quranic sharer or Asabah survives. Detailed Ahl al-Qarabah precedence between Imam Abu Yusuf and Imam Muhammad al-Shaybani (DHAWU-ARHAM-01) is not yet verified in Phase 1 and is flagged for scholarly review.`,
-          ruleIds: ['ILF-HAD-009', 'ILF-CLS-005'],
-        })
+      const entriesInWinningClass = activeDhawuEntries.filter(
+        (entry) => (DHAWU_ASNAF_ORDER[entry.heirId] ?? 99) === minClassRank
       );
-      continue;
+      const winningClassHeirIds = deduplicateHeirIds(
+        entriesInWinningClass.map((entry) => entry.heirId)
+      );
+
+      for (const entry of activeDhawuEntries) {
+        const rank = DHAWU_ASNAF_ORDER[entry.heirId] ?? 99;
+        if (rank <= minClassRank) {
+          continue;
+        }
+        const def = HEIR_DEFINITIONS[entry.heirId];
+        recordByEntryIndex.set(
+          entry.index,
+          buildRecord({
+            entry,
+            eligibleCount: 0,
+            isEligible: false,
+            capacity: null,
+            status: 'MAHJUB_HIRMAN',
+            arabicTerm:
+              'محجوب حجب حرمان (تقديم الصنف الأقرب من ذوي الأرحام)',
+            reasonEnglish: `${def.englishName} (Sub-Class ${rank}) is completely excluded under Hanafi Ahl al-Qarabah precedence by Sub-Class ${minClassRank} (${winningClassHeirIds.map((id) => HEIR_DEFINITIONS[id].englishName).join(', ')}).`,
+            blockedOrReducedBy: winningClassHeirIds,
+            ruleIds: ['ILF-HAD-009', 'ILF-CLS-005', 'ILF-TRM-004'],
+          })
+        );
+      }
+
+      const minDepthInWinningClass = Math.min(
+        ...entriesInWinningClass.map((entry) => entry.depth ?? 2)
+      );
+      const closestWinningDhawu = entriesInWinningClass.filter(
+        (entry) => (entry.depth ?? 2) === minDepthInWinningClass
+      );
+      const closestWinningIds = deduplicateHeirIds(
+        closestWinningDhawu.map((entry) => entry.heirId)
+      );
+
+      for (const entry of entriesInWinningClass) {
+        const d = entry.depth ?? 2;
+        if (d <= minDepthInWinningClass) {
+          continue;
+        }
+        const def = HEIR_DEFINITIONS[entry.heirId];
+        recordByEntryIndex.set(
+          entry.index,
+          buildRecord({
+            entry,
+            eligibleCount: 0,
+            isEligible: false,
+            capacity: null,
+            status: 'MAHJUB_HIRMAN',
+            arabicTerm:
+              'محجوب حجب حرمان (الأقرب درجة من ذوي الأرحام يحجب الأبعد)',
+            reasonEnglish: `${def.englishName} at generational depth ${d} is excluded under Hanafi Ahl al-Qarabah by a closer degree (depth ${minDepthInWinningClass}) in the same sub-class.`,
+            blockedOrReducedBy: closestWinningIds,
+            ruleIds: ['ILF-HAD-009', 'ILF-CLS-005', 'ILF-TRM-004'],
+          })
+        );
+      }
+
+      const isSingleImmediateDhawu =
+        closestWinningDhawu.length === 1 &&
+        closestWinningDhawu[0]!.unimpededCount === 1 &&
+        minDepthInWinningClass === 2 &&
+        !hasHigherGrandmotherSafeguard;
+
+      if (isSingleImmediateDhawu) {
+        const winner = closestWinningDhawu[0]!;
+        const def = HEIR_DEFINITIONS[winner.heirId];
+        recordByEntryIndex.set(
+          winner.index,
+          buildRecord({
+            entry: winner,
+            eligibleCount: 1,
+            isEligible: true,
+            capacity: 'DHAWU_AL_ARHAM',
+            status: 'ELIGIBLE_DHAWU_AL_ARHAM',
+            arabicTerm:
+              'ذوو الأرحام (أهل القرابة — وارث عند عدم أصحاب الفروض النسبيين والعصبات)',
+            reasonEnglish: hasEligibleSpouse
+              ? `${def.englishName} (Tier 6, Sub-Class ${minClassRank}) inherits the entire remainder after the surviving spouse’s fixed Quranic share because no blood-related Ashab-ul-Furood or Asabah exist (spouse receives no Radd while Dhawu al-Arham survive).`
+              : `${def.englishName} (Tier 6, Sub-Class ${minClassRank}) is the sole active closest-degree relative under Hanafi Ahl al-Qarabah and inherits the entire net estate in the absence of primary blood heirs.`,
+            ruleIds: ['ILF-HAD-009', 'ILF-CLS-005'],
+          })
+        );
+      } else {
+        safeguards.push(
+          createOpenQuestionSafeguardNotice(
+            'DHAWU-ARHAM-01',
+            'Distant Kindred (Dhawu al-Arham — Tier 6) Requires Scholarly Review'
+          )
+        );
+        for (const entry of closestWinningDhawu) {
+          const def = HEIR_DEFINITIONS[entry.heirId];
+          recordByEntryIndex.set(
+            entry.index,
+            buildRecord({
+              entry,
+              eligibleCount: 0,
+              isEligible: false,
+              capacity: null,
+              status: 'SAFEGUARD_BLOCKED',
+              arabicTerm: 'ذوو الأرحام (أهل القرابة — موقوف للمراجعة الفقهية)',
+              reasonEnglish: `${def.englishName} has multiple claimants or deeper generational branches (${entry.unimpededCount} at depth ${minDepthInWinningClass}), where gender ratios (2:1), paternal/maternal line splits, and Abu Yusuf vs. Muhammad methods (DHAWU-ARHAM-01) require explicit branch/gender review.`,
+              ruleIds: ['ILF-HAD-009', 'ILF-CLS-005'],
+            })
+          );
+        }
+      }
     }
 
-    // Subsidiary Tiers 7-9
-    if (entry.heirId === 'universal_legatee') {
-      safeguards.push(
-        createOpenQuestionSafeguardNotice(
-          'WAQF-UNIVERSAL-LEGATEE-01',
-          'Universal Legatee Beyond One-Third (Tier 9) Requires Review'
-        )
-      );
+    if (activeSubsidiaryEntries.length > 0) {
+      if (activeDhawuEntries.length > 0) {
+        const tier6Blockers = deduplicateHeirIds(
+          activeDhawuEntries.map((entry) => entry.heirId)
+        );
+        for (const entry of activeSubsidiaryEntries) {
+          const def = HEIR_DEFINITIONS[entry.heirId];
+          recordByEntryIndex.set(
+            entry.index,
+            buildRecord({
+              entry,
+              eligibleCount: 0,
+              isEligible: false,
+              capacity: null,
+              status: 'MAHJUB_HIRMAN',
+              arabicTerm: `محجوب حجب حرمان (المرتبة ${def.primaryTier} محجوبة بذوي الأرحام)`,
+              reasonEnglish: `${def.englishName} (Tier ${def.primaryTier}) is excluded because Tier 6 (Dhawu al-Arham) takes precedence in the 10-tier Hanafi hierarchy.`,
+              blockedOrReducedBy: tier6Blockers,
+              ruleIds: ['ILF-CLS-005', 'ILF-CLS-006', 'ILF-TRM-004'],
+            })
+          );
+        }
+      } else {
+        for (const entry of activeSubsidiaryEntries) {
+          const def = HEIR_DEFINITIONS[entry.heirId];
+          if (entry.heirId === 'universal_legatee') {
+            safeguards.push(
+              createOpenQuestionSafeguardNotice(
+                'WAQF-UNIVERSAL-LEGATEE-01',
+                'Universal Legatee Beyond One-Third (Tier 9) Requires Review'
+              )
+            );
+          }
+          safeguards.push(
+            createOpenQuestionSafeguardNotice(
+              'RADD-SPOUSE-TIERS-01',
+              'Subsidiary Tiers 7–9 vs. Sole-Spouse Radd Requires Review'
+            )
+          );
+          recordByEntryIndex.set(
+            entry.index,
+            buildRecord({
+              entry,
+              eligibleCount: 0,
+              isEligible: false,
+              capacity: null,
+              status: 'SAFEGUARD_BLOCKED',
+              arabicTerm: `المرتبة ${def.primaryTier} — موقوف للمراجعة الفقهية`,
+              reasonEnglish: `${def.englishName} (Tier ${def.primaryTier}) cannot be resolved automatically because Tier 7–9 subsidiary rules and sole-spouse Radd precedence (RADD-SPOUSE-TIERS-01 / WAQF-UNIVERSAL-LEGATEE-01) require qualified Hanafi scholarly review.`,
+              ruleIds: ['ILF-CLS-006'],
+            })
+          );
+        }
+      }
     }
-    safeguards.push(
-      createOpenQuestionSafeguardNotice(
-        'RADD-SPOUSE-TIERS-01',
-        'Subsidiary Tiers 7–9 vs. Sole-Spouse Radd Requires Review'
-      )
-    );
-
-    recordByEntryIndex.set(
-      entry.index,
-      buildRecord({
-        entry,
-        eligibleCount: 0,
-        isEligible: false,
-        capacity: null,
-        status: 'SAFEGUARD_BLOCKED',
-        arabicTerm: `المرتبة ${def.primaryTier} — موقوف للمراجعة الفقهية`,
-        reasonEnglish: `${def.englishName} (Tier ${def.primaryTier}) cannot be resolved automatically because Tier 7–9 subsidiary rules and sole-spouse Radd precedence (RADD-SPOUSE-TIERS-01 / WAQF-UNIVERSAL-LEGATEE-01) require qualified Hanafi scholarly review.`,
-        ruleIds: ['ILF-CLS-006'],
-      })
-    );
   }
 
-  // Sole surviving spouse without blood primary heirs (or Tier 6/7-9) -> flag RADD-SPOUSE-TIERS-01.
+  // Sole surviving spouse without primary blood heirs, Tier 6 Dhawu al-Arham, or Tiers 7-9:
+  // Apply the adopted later Hanafi fatwa returning the surplus by Radd absent an organized Bayt al-Mal.
   if (
     hasEligibleSpouse &&
     dedupedBloodPrimaryIds.length === 0 &&
-    !hasHigherGrandmotherSafeguard
+    !hasHigherGrandmotherSafeguard &&
+    activeDhawuEntries.length === 0
   ) {
-    safeguards.push(
-      createOpenQuestionSafeguardNotice(
-        'RADD-SPOUSE-TIERS-01',
-        'Sole Surviving Spouse Surplus (Radd vs. Tiers 7–10) Requires Review'
-      )
-    );
+    if (activeSubsidiaryEntries.length > 0) {
+      safeguards.push(
+        createOpenQuestionSafeguardNotice(
+          'RADD-SPOUSE-TIERS-01',
+          'Sole Surviving Spouse Surplus (Radd vs. Tiers 7–10) Requires Review'
+        )
+      );
+    } else {
+      for (const entry of activeEntries) {
+        if (entry.heirId !== 'husband' && entry.heirId !== 'wife') {
+          continue;
+        }
+        const existingSpouse = recordByEntryIndex.get(entry.index);
+        if (!existingSpouse || !existingSpouse.isEligible) {
+          continue;
+        }
+        const isHusband = entry.heirId === 'husband';
+        recordByEntryIndex.set(
+          entry.index,
+          buildRecord({
+            entry,
+            eligibleCount: existingSpouse.eligibleCount,
+            isEligible: true,
+            capacity: 'FARD_AND_RADD',
+            status: 'ELIGIBLE_RADD',
+            arabicTerm: isHusband
+              ? 'الزوج — فرض (١/٢) مع الردّ لعدم وجود وارث نسبي أو بيت مال منظم'
+              : 'الزوجة — فرض (١/٤) مع الردّ لعدم وجود وارث نسبي أو بيت مال منظم',
+            reasonEnglish: isHusband
+              ? 'Husband is the sole surviving heir (no blood relatives across Tiers 1–6 and no Tier 7–9 claimants). Under the adopted later Hanafi fatwa (muta’akhkhirun, absent an organized Bayt al-Mal), the surplus returns by Radd after his 1/2 fixed share, awarding him the full estate.'
+              : `${existingSpouse.eligibleCount > 1 ? 'Wives are' : 'Wife is'} the sole surviving ${existingSpouse.eligibleCount > 1 ? 'heirs' : 'heir'} (no blood relatives across Tiers 1–6 and no Tier 7–9 claimants). Under the adopted later Hanafi fatwa (muta’akhkhirun, absent an organized Bayt al-Mal), the surplus returns by Radd after the 1/4 fixed share, awarding ${existingSpouse.eligibleCount > 1 ? 'them the full estate equally' : 'her the full estate'}.`,
+            ruleIds: ['ILF-QUR-003', 'ILF-TRM-007', 'ILF-CLS-002'],
+          })
+        );
+      }
+    }
   }
 
   const orderedRecords: EligibilityRecord[] = [];

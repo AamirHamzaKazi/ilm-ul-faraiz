@@ -36,7 +36,7 @@ export const FARAIZ_RULE_READINESS: Readonly<
     ]),
     verificationStatus: SOURCE_BACKED,
   },
-  'FEC-ASABAH-01': {
+    'FEC-ASABAH-01': {
     support: 'SUPPORTED_WITH_CASE_GATES',
     relatedPhase1Modules: Object.freeze(['08', '09', '11', '12']),
     sourceReferences: Object.freeze([
@@ -49,6 +49,19 @@ export const FARAIZ_RULE_READINESS: Readonly<
       'Only the immediate true paternal grandfather degree is supported; unsupported descendant degrees and unresolved claimant tiers remain blocked.',
     ]),
     verificationStatus: SOURCE_BACKED,
+  },
+  'FEC-DHAWU-01': {
+    support: 'SUPPORTED_WITH_CASE_GATES',
+    relatedPhase1Modules: Object.freeze(['06']),
+    sourceReferences: Object.freeze([
+      'docs/phase-1/03-hadith-foundation.md',
+      'docs/phase-1/06-heir-classification.md',
+    ]),
+    caseLimits: Object.freeze([
+      'Applies Ahl al-Qarabah 4-class precedence when Tiers 1-5 blood heirs are absent and a sole unambiguous closest-degree claimant (count = 1, depth = 2) inherits the entire residue (after any fixed spouse share).',
+      'Multi-claimant, multi-branch, and deeper generational Dhawu al-Arham cases requiring gender counts or Abu Yusuf vs. Muhammad resolution remain blocked under DHAWU-ARHAM-01.',
+    ]),
+    verificationStatus: PARTIALLY_UNVERIFIED,
   },
   'FEC-AWL-01': {
     support: 'SUPPORTED_PROVISIONALLY',
@@ -70,8 +83,8 @@ export const FARAIZ_RULE_READINESS: Readonly<
       'docs/phase-1/17-open-questions-and-verification.md',
     ]),
     caseLimits: Object.freeze([
-      'Non-spouse blood-heir Radd is supported.',
-      'Any Radd case with a surviving spouse is blocked until the source inconsistency and sole-spouse precedence are resolved.',
+      'Non-spouse blood-heir Radd and sole surviving spouse Radd (later Hanafi fatwa absent blood heirs, Tiers 7-9, and Bayt al-Mal) are supported.',
+      'Mixed spouse-plus-blood-sharer Radd (RADD-SPOUSE-EXAMPLE-01) and sole-spouse competition with Tiers 7-9 (RADD-SPOUSE-TIERS-01) remain blocked.',
     ]),
     verificationStatus: PARTIALLY_UNVERIFIED,
   },

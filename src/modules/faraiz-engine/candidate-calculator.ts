@@ -555,12 +555,24 @@ export function calculateCandidateShares(
     return blocked('No eligible candidate claimant is available for allocation.');
   }
 
-  for (const record of eligible) {
-    if (HEIR_DEFINITIONS[record.heirId].category === 'DHAWU_AL_ARHAM') {
+  const dhawuRecords = eligible.filter(
+    (record) => HEIR_DEFINITIONS[record.heirId].category === 'DHAWU_AL_ARHAM'
+  );
+  if (dhawuRecords.length > 0) {
+    const soleDhawu = dhawuRecords[0]!;
+    if (
+      dhawuRecords.length > 1 ||
+      soleDhawu.eligibleCount !== 1 ||
+      soleDhawu.depth !== 2 ||
+      soleDhawu.capacity !== 'DHAWU_AL_ARHAM'
+    ) {
       return blocked(
-        'Dhawu al-Arham allocation is unresolved and must be safeguarded.'
+        'Multi-claimant, multi-branch, or deeper Dhawu al-Arham allocation requires explicit gender and lineage resolution.'
       );
     }
+  }
+
+  for (const record of eligible) {
     if (HEIR_DEFINITIONS[record.heirId].category === 'SUBSIDIARY') {
       return blocked(
         'Subsidiary Tier 7–9 claimant allocation is unresolved and must be safeguarded.'
@@ -614,6 +626,10 @@ export function calculateCandidateShares(
   }
   const fixedLines = [...fixedResult.lines];
   const asabahWeights = makeAsabahWeights(eligible);
+  const dhawuLine =
+    eligible.find(
+      (record) => HEIR_DEFINITIONS[record.heirId].category === 'DHAWU_AL_ARHAM'
+    ) ?? null;
   const fixedTotal = sumRationals(fixedLines.map((line) => line.fraction));
   const fixedBase =
     fixedLines.length > 0
@@ -636,30 +652,44 @@ export function calculateCandidateShares(
   if (asabahWeights.length > 0) {
     faraizRuleIds.push('FEC-ASABAH-01');
   }
+  if (dhawuLine) {
+    faraizRuleIds.push('FEC-DHAWU-01');
+  }
 
   const comparisonToOne = compare(fixedTotal, RATIONAL_ONE);
   if (fixedLines.length === 0) {
-    if (asabahWeights.length === 0) {
-      return blocked('No supported fixed sharer or residuary claimant exists.');
-    }
-    const totalWeight = asabahWeights.reduce(
-      (sum, item) => sum + item.weight * BigInt(item.record.eligibleCount),
-      0n
-    );
-    if (totalWeight <= 0n) {
-      return blocked('Pure Asabah case has no positive person weight.');
-    }
-    aslAlMasalah = totalWeight;
-    adjustedBase = totalWeight;
-    adjustmentType = 'PURE_ASABAH';
-    for (const item of asabahWeights) {
-      const groupWeight =
-        item.weight * BigInt(item.record.eligibleCount);
+    if (asabahWeights.length === 0 && dhawuLine) {
+      aslAlMasalah = 1n;
+      adjustedBase = 1n;
+      adjustmentType = 'EXACT';
       finalLines.push({
-        record: item.record,
-        capacity: item.record.capacity!,
-        fraction: createRational(groupWeight, totalWeight),
+        record: dhawuLine,
+        capacity: 'DHAWU_AL_ARHAM',
+        fraction: RATIONAL_ONE,
       });
+    } else {
+      if (asabahWeights.length === 0) {
+        return blocked('No supported fixed sharer or residuary claimant exists.');
+      }
+      const totalWeight = asabahWeights.reduce(
+        (sum, item) => sum + item.weight * BigInt(item.record.eligibleCount),
+        0n
+      );
+      if (totalWeight <= 0n) {
+        return blocked('Pure Asabah case has no positive person weight.');
+      }
+      aslAlMasalah = totalWeight;
+      adjustedBase = totalWeight;
+      adjustmentType = 'PURE_ASABAH';
+      for (const item of asabahWeights) {
+        const groupWeight =
+          item.weight * BigInt(item.record.eligibleCount);
+        finalLines.push({
+          record: item.record,
+          capacity: item.record.capacity!,
+          fraction: createRational(groupWeight, totalWeight),
+        });
+      }
     }
   } else if (comparisonToOne > 0) {
     adjustmentType = 'AWL';
@@ -705,6 +735,13 @@ export function calculateCandidateShares(
       );
       addAsabahShare(finalLines, item, fraction);
     }
+  } else if (dhawuLine) {
+    const residue = subtract(RATIONAL_ONE, fixedTotal);
+    finalLines.push({
+      record: dhawuLine,
+      capacity: 'DHAWU_AL_ARHAM',
+      fraction: residue,
+    });
   } else {
     const spouseLines = finalLines.filter(
       (line) =>
@@ -714,27 +751,41 @@ export function calculateCandidateShares(
       (line) =>
         line.record.heirId !== 'husband' && line.record.heirId !== 'wife'
     );
-    const bloodTotal = sumRationals(bloodLines.map((line) => line.fraction));
-    if (bloodLines.length === 0 || compare(bloodTotal, RATIONAL_ZERO) <= 0) {
-      return blocked(
-        'Radd to a spouse or an unrepresented recipient is unresolved.'
-      );
-    }
+    const soleSpouseRaddLine =
+      spouseLines.length === 1 &&
+      bloodLines.length === 0 &&
+      spouseLines[0]!.capacity === 'FARD_AND_RADD'
+        ? spouseLines[0]!
+        : null;
 
-    const surplus = subtract(RATIONAL_ONE, fixedTotal);
-    if (spouseLines.length === 0) {
-      for (const line of bloodLines) {
-        line.fraction = divide(line.fraction, fixedTotal);
-      }
+    if (soleSpouseRaddLine) {
+      soleSpouseRaddLine.fraction = RATIONAL_ONE;
+      adjustmentType = 'RADD';
+      adjustedBase = 1n;
+      faraizRuleIds.push('FEC-RADD-01');
     } else {
-      for (const line of bloodLines) {
-        const returnShare = multiply(surplus, divide(line.fraction, bloodTotal));
-        line.fraction = add(line.fraction, returnShare);
+      const bloodTotal = sumRationals(bloodLines.map((line) => line.fraction));
+      if (bloodLines.length === 0 || compare(bloodTotal, RATIONAL_ZERO) <= 0) {
+        return blocked(
+          'Radd to a spouse or an unrepresented recipient is unresolved.'
+        );
       }
+
+      const surplus = subtract(RATIONAL_ONE, fixedTotal);
+      if (spouseLines.length === 0) {
+        for (const line of bloodLines) {
+          line.fraction = divide(line.fraction, fixedTotal);
+        }
+      } else {
+        for (const line of bloodLines) {
+          const returnShare = multiply(surplus, divide(line.fraction, bloodTotal));
+          line.fraction = add(line.fraction, returnShare);
+        }
+      }
+      adjustmentType = 'RADD';
+      adjustedBase = lcmMany(finalLines.map((line) => line.fraction.denominator));
+      faraizRuleIds.push('FEC-RADD-01');
     }
-    adjustmentType = 'RADD';
-    adjustedBase = lcmMany(finalLines.map((line) => line.fraction.denominator));
-    faraizRuleIds.push('FEC-RADD-01');
   }
 
   if (isUmariyyatayn(eligible, input.unimpededSiblingCount)) {
@@ -828,7 +879,11 @@ export function calculateCandidateShares(
     );
   }
 
-  if (compare(fixedTotal, RATIONAL_ONE) < 0 && asabahWeights.length === 0) {
+  if (
+    compare(fixedTotal, RATIONAL_ONE) < 0 &&
+    asabahWeights.length === 0 &&
+    !dhawuLine
+  ) {
     const bloodRules = finalLines
       .filter(
         (line) =>

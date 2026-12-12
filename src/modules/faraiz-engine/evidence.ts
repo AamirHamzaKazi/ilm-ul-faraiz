@@ -47,6 +47,14 @@ const EVIDENCE: Readonly<Record<FaraizRuleId, Omit<FaraizRuleEvidence, 'faraizRu
       ],
       verificationStatus: SOURCE_BACKED,
     },
+    'FEC-DHAWU-01': {
+      sourceRuleIds: ['ILF-HAD-009', 'ILF-CLS-005'],
+      sourceReferences: [
+        'docs/phase-1/03-hadith-foundation.md',
+        'docs/phase-1/06-heir-classification.md',
+      ],
+      verificationStatus: PARTIALLY_UNVERIFIED,
+    },
     'FEC-AWL-01': {
       sourceRuleIds: ['ILF-TRM-006', 'ILF-TRM-009', 'ILF-TRM-010'],
       sourceReferences: ['docs/phase-1/05-inheritance-terminology.md'],

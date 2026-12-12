@@ -17,6 +17,7 @@ export type FaraizRuleId =
   | 'FEC-GATE-01'
   | 'FEC-FARD-01'
   | 'FEC-ASABAH-01'
+  | 'FEC-DHAWU-01'
   | 'FEC-AWL-01'
   | 'FEC-RADD-01'
   | 'FEC-UMAR-01'

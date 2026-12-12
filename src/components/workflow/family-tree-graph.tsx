@@ -130,6 +130,8 @@ function getStatusLabel(status: EligibilityTreeNode['status']): string {
       return 'Fard + Asabah';
     case 'ELIGIBLE_RADD':
       return 'Radd';
+    case 'ELIGIBLE_DHAWU_AL_ARHAM':
+      return 'Dhawu al-Arham';
     case 'MAHJUB_NUQSAN':
       return 'Reduced · Nuqsan';
     case 'MAHJUB_HIRMAN':
@@ -151,6 +153,7 @@ function getStatusClass(status: EligibilityTreeNode['status']): string {
     case 'ELIGIBLE_ASABAH':
     case 'ELIGIBLE_DUAL':
     case 'ELIGIBLE_RADD':
+    case 'ELIGIBLE_DHAWU_AL_ARHAM':
       return 'border border-ilf-gold/35 bg-ilf-gold/12 text-ilf-gold';
     case 'MAHJUB_NUQSAN':
     case 'SAFEGUARD_BLOCKED':
