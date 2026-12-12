@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useSyncExternalStore, type ReactNode } from 'react';
 import Link from 'next/link';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
@@ -10,6 +10,22 @@ export interface WorkflowStepItem {
   readonly mobileLabel: string;
   readonly href?: string;
   readonly status: 'completed' | 'current' | 'upcoming';
+}
+
+function subscribeScroll(callback: () => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => {};
+  }
+  window.addEventListener('scroll', callback, { passive: true });
+  return () => window.removeEventListener('scroll', callback);
+}
+
+export function useIsScrolled(threshold = 18): boolean {
+  return useSyncExternalStore(
+    subscribeScroll,
+    () => (typeof window !== 'undefined' ? window.scrollY > threshold : false),
+    () => false
+  );
 }
 
 export function FloatingHeaderShell({
@@ -25,36 +41,61 @@ export function FloatingHeaderShell({
   readonly mobileBottomSlot?: ReactNode;
   readonly ariaLabel?: string;
 }) {
+  const isScrolled = useIsScrolled();
+
   return (
     <header
       aria-label={ariaLabel}
-      className="no-print sticky top-0 z-30 pointer-events-none px-3 pt-2.5 sm:px-5 sm:pt-3.5"
+      className={`no-print sticky top-0 z-30 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        isScrolled
+          ? 'pointer-events-none px-2.5 pt-2 sm:px-5 sm:pt-3'
+          : 'px-0 pt-0'
+      }`}
     >
       <div
-        className={`ilf-floating-bar pointer-events-auto mx-auto max-w-[1320px] transition-all duration-200 ${
-          mobileBottomSlot
-            ? 'rounded-2xl lg:rounded-full'
-            : 'rounded-full'
+        className={`mx-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isScrolled
+            ? 'ilf-header-scrolled pointer-events-auto max-w-[1380px] rounded-2xl'
+            : 'ilf-header-rest max-w-full rounded-none'
         }`}
       >
-        <div className="flex min-h-12 items-center justify-between gap-2 px-3 py-1.5 sm:min-h-14 sm:px-4">
+        <div
+          className={`mx-auto flex items-center justify-between gap-3 transition-all duration-300 ${
+            isScrolled
+              ? 'min-h-14 px-3.5 py-2 sm:min-h-[68px] sm:px-6'
+              : 'max-w-[1380px] min-h-16 px-4 py-2.5 sm:min-h-[78px] sm:px-7 lg:px-10'
+          }`}
+        >
           <Link
             href="/"
             aria-label="ILM-UL-FARAIZ home"
-            className="group inline-flex min-h-10 shrink-0 items-center gap-2.5 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+            className="group inline-flex min-h-11 shrink-0 items-center gap-3 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ilf-gold"
           >
-            <span className="flex size-8 items-center justify-center rounded-full border border-ilf-gold/75 bg-ilf-gold/10 text-ilf-gold transition-colors duration-150 group-hover:bg-ilf-gold group-hover:text-ilf-deep sm:size-9">
-              <EightFoldStar className="size-4 sm:size-4.5" />
+            <span className="flex size-9 items-center justify-center rounded-xl border border-ilf-gold/65 bg-ilf-gold/12 text-ilf-gold shadow-[inset_0_1px_0_rgba(240,213,138,0.22)] transition-all duration-200 group-hover:scale-[1.03] group-hover:bg-ilf-gold group-hover:text-ilf-deep sm:size-10">
+              <EightFoldStar className="size-4.5 sm:size-5" />
             </span>
             <span className="leading-tight">
-              <span className="block text-[11px] font-semibold tracking-[0.18em] text-ilf-ivory sm:text-xs sm:tracking-[0.22em]">
-                ILM-UL-FARAIZ
+              <span className="flex items-center gap-2">
+                <span className="text-xs font-semibold tracking-[0.2em] text-ilf-ivory sm:text-[13px] sm:tracking-[0.24em]">
+                  ILM-UL-FARAIZ
+                </span>
+                <span
+                  lang="ar"
+                  dir="rtl"
+                  className="hidden font-arabic text-base leading-none text-ilf-gold/90 sm:inline"
+                >
+                  علم الفرائض
+                </span>
               </span>
               {subtitle ? (
-                <span className="hidden text-[10px] text-ilf-grey sm:block">
+                <span className="mt-0.5 block text-[11px] text-ilf-grey">
                   {subtitle}
                 </span>
-              ) : null}
+              ) : (
+                <span className="mt-0.5 hidden text-[11px] text-ilf-grey/85 lg:block">
+                  Islamic Inheritance Jurisprudence
+                </span>
+              )}
             </span>
           </Link>
 
@@ -64,14 +105,14 @@ export function FloatingHeaderShell({
             </div>
           ) : null}
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {rightSlot}
             <ThemeToggle />
           </div>
         </div>
 
         {mobileBottomSlot ? (
-          <div className="border-t border-ilf-olive/20 px-2.5 py-1.5 lg:hidden">
+          <div className="border-t border-ilf-olive/20 px-3 py-2 lg:hidden">
             {mobileBottomSlot}
           </div>
         ) : null}
@@ -88,18 +129,18 @@ export function WorkflowStepperBar({
   return (
     <nav
       aria-label="Calculation progress"
-      className="inline-flex items-center gap-1 rounded-full border border-ilf-olive/25 bg-ilf-midnight/70 p-1"
+      className="inline-flex items-center gap-1 rounded-2xl border border-ilf-olive/25 bg-ilf-deep/75 p-1.5"
     >
       {steps.map((step, index) => {
         const isCurrent = step.status === 'current';
-        const pillClasses = `inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs transition-all duration-150 ${
+        const pillClasses = `inline-flex min-h-9 items-center gap-2 rounded-xl px-3.5 text-xs transition-all duration-150 ${
           isCurrent
             ? 'bg-ilf-gold font-semibold text-ilf-deep shadow-xs'
             : step.href
               ? 'text-ilf-grey hover:bg-ilf-olive/15 hover:text-ilf-ivory'
               : 'text-ilf-grey/75'
         }`;
-        const badgeClasses = `flex size-4 items-center justify-center rounded-full text-[10px] font-semibold ${
+        const badgeClasses = `flex size-4.5 items-center justify-center rounded-full text-[10px] font-semibold ${
           isCurrent
             ? 'bg-ilf-deep/15 text-ilf-deep'
             : 'border border-ilf-olive/50 text-ilf-grey'
@@ -142,14 +183,14 @@ export function MobileWorkflowStepperBar({
 }) {
   return (
     <nav aria-label="Mobile calculation progress">
-      <ol className="grid grid-cols-4 gap-1">
+      <ol className="grid grid-cols-4 gap-1.5">
         {steps.map((step, index) => {
           const isCurrent = step.status === 'current';
-          const pillClasses = `flex min-h-8 items-center justify-center gap-1 rounded-full px-1.5 text-[10px] transition-colors ${
+          const pillClasses = `flex min-h-8 items-center justify-center gap-1 rounded-xl px-1.5 text-[10px] transition-colors ${
             isCurrent
               ? 'bg-ilf-gold font-semibold text-ilf-deep'
               : step.href
-                ? 'bg-ilf-midnight/50 text-ilf-grey hover:text-ilf-ivory'
+                ? 'bg-ilf-deep/70 text-ilf-grey hover:text-ilf-ivory'
                 : 'text-ilf-grey/70'
           }`;
           const content = (

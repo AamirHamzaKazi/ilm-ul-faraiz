@@ -92,10 +92,6 @@ interface FamilyTreeGraphProps {
   readonly onAddGeneration: (heirId: HeirId) => void;
 }
 
-function getNodeKey(node: EligibilityTreeNode): string {
-  return node.depth === undefined ? node.heirId : `${node.heirId}:${node.depth}`;
-}
-
 function getTreeNode(
   snapshot: DynamicEligibilitySnapshot,
   heirId: HeirId,

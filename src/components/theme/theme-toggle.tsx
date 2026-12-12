@@ -76,7 +76,7 @@ export function ThemeToggle() {
       }
       aria-pressed={isLight}
       title={isLight ? 'Switch to Midnight Navy theme' : 'Switch to Ivory theme'}
-      className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-ilf-olive/35 bg-ilf-midnight/70 px-3 text-xs font-medium text-ilf-ivory transition-all duration-150 hover:border-ilf-gold hover:text-ilf-gold active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+      className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-full border border-ilf-olive/35 bg-ilf-deep/70 px-3.5 text-xs font-medium text-ilf-ivory transition-all duration-150 hover:border-ilf-gold/70 hover:bg-ilf-gold/10 hover:text-ilf-gold active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
     >
       {isLight ? (
         <Moon className="size-3.5 shrink-0 text-ilf-gold" aria-hidden="true" />

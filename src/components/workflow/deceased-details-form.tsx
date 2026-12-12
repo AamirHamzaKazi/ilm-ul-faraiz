@@ -300,8 +300,8 @@ export function DeceasedDetailsForm() {
                 <label
                   className={`relative flex min-h-24 cursor-pointer items-center gap-4 rounded-2xl border p-5 transition-all duration-150 active:scale-[0.985] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-28 sm:p-6 ${
                     deceasedGender === 'male'
-                      ? 'border-2 border-ilf-gold bg-ilf-gold/10'
-                      : 'border-ilf-olive/40 bg-ilf-deep hover:border-ilf-gold/70'
+                      ? 'ilf-editorial-card border-2 border-ilf-gold bg-ilf-gold/10'
+                      : 'ilf-editorial-card border-ilf-olive/35 bg-ilf-deep hover:border-ilf-gold/65'
                   }`}
                 >
                   <input
@@ -339,8 +339,8 @@ export function DeceasedDetailsForm() {
                 <label
                   className={`relative flex min-h-24 cursor-pointer items-center gap-4 rounded-2xl border p-5 transition-all duration-150 active:scale-[0.985] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-28 sm:p-6 ${
                     deceasedGender === 'female'
-                      ? 'border-2 border-ilf-gold bg-ilf-gold/10'
-                      : 'border-ilf-olive/40 bg-ilf-deep hover:border-ilf-gold/70'
+                      ? 'ilf-editorial-card border-2 border-ilf-gold bg-ilf-gold/10'
+                      : 'ilf-editorial-card border-ilf-olive/35 bg-ilf-deep hover:border-ilf-gold/65'
                   }`}
                 >
                   <input

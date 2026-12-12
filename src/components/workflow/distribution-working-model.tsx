@@ -436,7 +436,7 @@ function CompletedDistribution({
   return (
     <section
       aria-labelledby="distribution-model-heading"
-      className="overflow-hidden rounded-2xl border border-ilf-gold/50 bg-ilf-deep shadow-[var(--ilf-shadow-float)]"
+      className="ilf-editorial-card overflow-hidden rounded-2xl border border-ilf-gold/50 bg-ilf-deep"
       aria-live="polite"
     >
       {/* Header + Replay CTA */}

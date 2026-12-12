@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useReducedMotion } from 'framer-motion';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { formatFraction } from '@/lib/math';
@@ -33,6 +33,7 @@ import type {
 import {
   SESSION_DRAFT_KEY,
   restoreWorkflowDraft,
+  type WorkflowDraft,
 } from './workflow-draft';
 import {
   FloatingHeaderShell,
@@ -47,7 +48,7 @@ import { calculateWorkflowDistribution } from './workflow-calculation';
 import type { WorkflowCalculationOutcome } from './workflow-calculation';
 
 const PANEL =
-  'rounded-2xl border border-ilf-olive/30 bg-ilf-deep/80 p-4 sm:p-5 lg:p-6';
+  'ilf-editorial-card rounded-2xl border border-ilf-olive/30 bg-ilf-deep/85 p-4 sm:p-5 lg:p-6';
 const INPUT =
   'min-h-11 w-full rounded-xl border border-ilf-olive/45 bg-ilf-midnight px-3.5 text-sm text-ilf-ivory outline-none placeholder:text-ilf-grey/70 focus:border-ilf-gold focus:ring-1 focus:ring-ilf-gold/50';
 const LABEL = 'mb-1.5 block text-xs font-medium text-ilf-grey';
@@ -188,16 +189,123 @@ function issueFor(issues: readonly EstateFormIssue[], path: string) {
   return issues.find((issue) => issue.path === path)?.message;
 }
 
+const subscribeClient = () => () => {};
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    subscribeClient,
+    () => true,
+    () => false
+  );
+}
+
+interface InitialEstateSession {
+  readonly workflowDraft: WorkflowDraft | null;
+  readonly form: EstateFormState;
+  readonly loadError: string | null;
+  readonly storageError: string | null;
+}
+
+function readInitialEstateSession(): InitialEstateSession {
+  try {
+    const savedWorkflow = window.sessionStorage.getItem(SESSION_DRAFT_KEY);
+    const restored = savedWorkflow
+      ? restoreWorkflowDraft(JSON.parse(savedWorkflow))
+      : null;
+    if (!restored) {
+      return {
+        workflowDraft: null,
+        form: DEFAULT_ESTATE_FORM_STATE,
+        loadError:
+          'Start with the deceased details and family tree before recording the estate.',
+        storageError: null,
+      };
+    }
+
+    const savedEstate = window.sessionStorage.getItem(ESTATE_FORM_DRAFT_KEY);
+    if (savedEstate) {
+      const parsed: unknown = JSON.parse(savedEstate);
+      if (isEstateFormState(parsed)) {
+        return {
+          workflowDraft: restored,
+          form: parsed,
+          loadError: null,
+          storageError: null,
+        };
+      }
+      return {
+        workflowDraft: restored,
+        form: DEFAULT_ESTATE_FORM_STATE,
+        loadError: null,
+        storageError:
+          'The saved estate details could not be read. You can enter them again.',
+      };
+    }
+
+    if (restored.wasiyyah.hasUniversalWaqfBequest) {
+      return {
+        workflowDraft: restored,
+        form: {
+          ...DEFAULT_ESTATE_FORM_STATE,
+          wasiyyah: [
+            {
+              id: 'universal-waqf',
+              beneficiaryLabel: 'Universal Waqf / Trust',
+              beneficiaryType: 'CHARITABLE_WAQF_OR_TRUST',
+              assignmentKind: 'FIXED_MINOR_UNITS',
+              amount: '0',
+              fractionNumerator: '0',
+              fractionDenominator: '1',
+            },
+          ],
+        },
+        loadError: null,
+        storageError: null,
+      };
+    }
+
+    return {
+      workflowDraft: restored,
+      form: DEFAULT_ESTATE_FORM_STATE,
+      loadError: null,
+      storageError: null,
+    };
+  } catch {
+    return {
+      workflowDraft: null,
+      form: DEFAULT_ESTATE_FORM_STATE,
+      loadError:
+        'Session storage is unavailable. Estate details cannot be saved in this browser session.',
+      storageError: null,
+    };
+  }
+}
+
 export function EstateExperience() {
+  const isClient = useIsClient();
+
+  if (!isClient) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-ilf-midnight px-6 text-sm text-ilf-grey">
+        Loading your estate details…
+      </main>
+    );
+  }
+
+  return <EstateExperienceClient />;
+}
+
+function EstateExperienceClient() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
-  const [form, setForm] = useState<EstateFormState>(DEFAULT_ESTATE_FORM_STATE);
-  const [workflowDraft, setWorkflowDraft] = useState<ReturnType<
-    typeof restoreWorkflowDraft
-  >>(null);
-  const [ready, setReady] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [storageError, setStorageError] = useState<string | null>(null);
+  const [initialSession] = useState<InitialEstateSession>(() =>
+    readInitialEstateSession()
+  );
+  const [form, setForm] = useState<EstateFormState>(initialSession.form);
+  const workflowDraft = initialSession.workflowDraft;
+  const loadError = initialSession.loadError;
+  const [storageError, setStorageError] = useState<string | null>(
+    initialSession.storageError
+  );
   const [confirmReset, setConfirmReset] = useState(false);
   const [calculation, setCalculation] =
     useState<WorkflowCalculationOutcome | null>(null);
@@ -224,60 +332,24 @@ export function EstateExperience() {
     outcome?.ok === true ? outcome.result : null;
 
   useEffect(() => {
-    try {
-      const savedWorkflow = sessionStorage.getItem(SESSION_DRAFT_KEY);
-      const restored = savedWorkflow
-        ? restoreWorkflowDraft(JSON.parse(savedWorkflow))
-        : null;
-      if (!restored) {
-        setLoadError(
-          'Start with the deceased details and family tree before recording the estate.'
-        );
-        setReady(true);
-        return;
-      }
-      setWorkflowDraft(restored);
-
-      const savedEstate = sessionStorage.getItem(ESTATE_FORM_DRAFT_KEY);
-      if (savedEstate) {
-        const parsed: unknown = JSON.parse(savedEstate);
-        if (isEstateFormState(parsed)) {
-          setForm(parsed);
-        } else {
-          setStorageError(
-            'The saved estate details could not be read. You can enter them again.'
-          );
-        }
-      } else if (restored.wasiyyah.hasUniversalWaqfBequest) {
-        setForm({
-          ...DEFAULT_ESTATE_FORM_STATE,
-          wasiyyah: [
-            {
-              id: 'universal-waqf',
-              beneficiaryLabel: 'Universal Waqf / Trust',
-              beneficiaryType: 'CHARITABLE_WAQF_OR_TRUST',
-              assignmentKind: 'FIXED_MINOR_UNITS',
-              amount: '',
-              fractionNumerator: '0',
-              fractionDenominator: '1',
-            },
-          ],
-        });
-      }
-      setReady(true);
-    } catch {
-      setLoadError(
-        'Session storage is unavailable. Estate details cannot be saved in this browser session.'
-      );
-      setReady(true);
+    if (reportVisible) {
+      document.getElementById('calculation-report')?.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    } else if (calculation) {
+      calculationPanelRef.current?.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'start',
+      });
     }
-  }, []);
+  }, [calculation, reduceMotion, reportVisible]);
 
-  useEffect(() => {
-    if (!ready || !workflowDraft || loadError) return;
+  function persistSession(nextForm: EstateFormState) {
+    if (!workflowDraft || loadError) return;
     try {
-      sessionStorage.setItem(ESTATE_FORM_DRAFT_KEY, JSON.stringify(form));
-      const hasUniversalWaqf = form.wasiyyah.some(
+      sessionStorage.setItem(ESTATE_FORM_DRAFT_KEY, JSON.stringify(nextForm));
+      const hasUniversalWaqf = nextForm.wasiyyah.some(
         (item) => item.beneficiaryType === 'CHARITABLE_WAQF_OR_TRUST'
       );
       const updatedWorkflow = {
@@ -294,26 +366,14 @@ export function EstateExperience() {
         'Your changes could not be saved to this browser session. Keep this page open until you finish.'
       );
     }
-  }, [form, loadError, ready, workflowDraft]);
-
-  useEffect(() => {
-    if (reportVisible) {
-      document.getElementById('calculation-report')?.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    } else if (calculation) {
-      calculationPanelRef.current?.scrollIntoView({
-        behavior: reduceMotion ? 'auto' : 'smooth',
-        block: 'start',
-      });
-    }
-  }, [calculation, reduceMotion, reportVisible]);
+  }
 
   function updateForm(patch: Partial<EstateFormState>) {
+    const nextForm = { ...form, ...patch };
     setCalculation(null);
     setReportVisible(false);
-    setForm((current) => ({ ...current, ...patch }));
+    setForm(nextForm);
+    persistSession(nextForm);
   }
 
   function calculateAndDistribute() {
@@ -336,9 +396,9 @@ export function EstateExperience() {
   function addAsset() {
     const asset: EstateAssetFormRow = {
       id: rowId('asset'),
-      label: '',
+      label: `Asset ${form.assets.length + 1}`,
       category: 'PROPRIETARY_MAL',
-      grossValue: '',
+      grossValue: '0',
       isJointlyOwned: false,
       ownershipNumerator: '',
       ownershipDenominator: '',
@@ -364,11 +424,14 @@ export function EstateExperience() {
   }
 
   function addSecuredClaim() {
+    const firstHeritable = form.assets.find(
+      (asset) => asset.category === 'PROPRIETARY_MAL'
+    );
     const claim: SecuredClaimFormRow = {
       id: rowId('rahn'),
-      label: '',
-      attachedAssetId: '',
-      amount: '',
+      label: `Secured claim ${form.securedClaims.length + 1}`,
+      attachedAssetId: firstHeritable?.id ?? '',
+      amount: '0',
     };
     updateForm({ securedClaims: [...form.securedClaims, claim] });
   }
@@ -387,9 +450,9 @@ export function EstateExperience() {
   function addDebt() {
     const debt: EstateDebtFormRow = {
       id: rowId('debt'),
-      creditorLabel: '',
+      creditorLabel: `Creditor ${form.debts.length + 1}`,
       category: 'HUMAN_DEBT',
-      amount: '',
+      amount: '0',
     };
     updateForm({ debts: [...form.debts, debt] });
   }
@@ -405,10 +468,13 @@ export function EstateExperience() {
   function addWasiyyah(type: WasiyyahBeneficiaryType = 'NON_HEIR') {
     const item: WasiyyahFormRow = {
       id: rowId('wasiyyah'),
-      beneficiaryLabel: '',
+      beneficiaryLabel:
+        type === 'CHARITABLE_WAQF_OR_TRUST'
+          ? 'Charitable Waqf / Trust'
+          : `Beneficiary ${form.wasiyyah.length + 1}`,
       beneficiaryType: type,
       assignmentKind: 'FIXED_MINOR_UNITS',
-      amount: '',
+      amount: '0',
       fractionNumerator: '0',
       fractionDenominator: '1',
     };
@@ -435,14 +501,6 @@ export function EstateExperience() {
       // Ignore storage restrictions in private browsing modes.
     }
     router.push('/start');
-  }
-
-  if (!ready) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-ilf-midnight px-6 text-sm text-ilf-grey">
-        Loading your estate details…
-      </main>
-    );
   }
 
   if (loadError || !workflowDraft) {
@@ -539,7 +597,7 @@ export function EstateExperience() {
             <h2 id="estate-controls-heading" className="mb-4 text-sm font-semibold">
               Ledger settings
             </h2>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid items-end gap-4 sm:grid-cols-2">
               <FormField label="Currency" htmlFor="estate-currency">
                 <select
                   id="estate-currency"
@@ -612,17 +670,22 @@ export function EstateExperience() {
                       </FormField>
                       <FormField label="Gross value" htmlFor={`${asset.id}-value`}>
                         <div className="flex">
-                          <span className="flex min-h-11 items-center border border-r-0 border-ilf-olive/50 px-2 text-xs text-ilf-grey">
+                          <span className="flex min-h-11 items-center rounded-l-xl border border-r-0 border-ilf-olive/45 bg-ilf-midnight/60 px-3 text-xs font-medium text-ilf-grey">
                             {form.currency}
                           </span>
                           <input
                             id={`${asset.id}-value`}
-                            className={`${INPUT} tabular-nums`}
+                            className={`${INPUT} rounded-l-none tabular-nums`}
                             type="number"
                             inputMode="decimal"
                             min="0"
                             step="0.01"
                             value={asset.grossValue}
+                            onFocus={(event) => {
+                              if (event.currentTarget.value === '0') {
+                                event.currentTarget.select();
+                              }
+                            }}
                             onChange={(event) => updateAsset(asset.id, { grossValue: event.target.value })}
                             aria-label="Gross asset value"
                           />
@@ -1113,7 +1176,7 @@ export function EstateExperience() {
         </div>
 
         <aside className="lg:col-span-5 lg:self-start">
-          <div className="rounded-2xl border border-ilf-olive/35 bg-ilf-deep p-5 sm:p-6 lg:sticky lg:top-24">
+          <div className="ilf-editorial-card rounded-2xl border border-ilf-olive/35 bg-ilf-deep p-5 sm:p-6 lg:sticky lg:top-24">
             <p lang="ar" dir="rtl" className="font-arabic text-sm text-ilf-gold">
               ميزان التركة
             </p>
@@ -1263,6 +1326,16 @@ export function EstateExperience() {
                 {storageError}
               </p>
             ) : null}
+            <div className="mt-5 hidden border-t border-ilf-olive/25 pt-4 lg:block">
+              <button
+                type="button"
+                onClick={calculateAndDistribute}
+                className="inline-flex min-h-12 w-full cursor-pointer items-center justify-center rounded-full bg-ilf-gold px-6 text-sm font-semibold text-ilf-deep shadow-xs transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+              >
+                Calculate &amp; distribute
+                <span aria-hidden="true" className="ml-2">→</span>
+              </button>
+            </div>
           </div>
         </aside>
       </main>

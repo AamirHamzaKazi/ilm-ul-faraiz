@@ -416,7 +416,7 @@ export function layoutGenealogyGraph(
 export function buildGenealogyLayout(
   gender: DeceasedGender,
   depthRows: Record<string, readonly number[]>,
-  relationshipPaths: RelationshipPathCounts,
+  _relationshipPaths: RelationshipPathCounts,
   includeExtended: boolean,
   expandedNodeKeys: readonly string[] = []
 ): GenealogyLayout {
@@ -477,7 +477,6 @@ export function buildGenealogyLayout(
   ): string {
     const depths = sequentialDepths(depthRows[heirId]);
     for (const depth of [...depths].reverse()) {
-      const key = relativeKey(heirId, depth);
       const parentDepth = depth + 1;
       const hasHigherAncestor = depths.includes(parentDepth);
       addRelative(heirId, {

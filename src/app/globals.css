@@ -9,11 +9,17 @@
   --ilf-olive: #7f806f;
   --ilf-grey: #a5a69d;
   --ilf-pattern-opacity: 0.03;
-  --ilf-glass: rgba(27, 34, 41, 0.78);
-  --ilf-glass-border: rgba(240, 213, 138, 0.18);
-  --ilf-shadow-float: 0 14px 36px -10px rgba(0, 0, 0, 0.55),
-    0 1px 0 0 rgba(255, 255, 255, 0.06) inset;
-  --ilf-halo: rgba(240, 213, 138, 0.08);
+  --ilf-glass: rgba(25, 32, 39, 0.72);
+  --ilf-glass-scrolled: rgba(23, 29, 36, 0.82);
+  --ilf-glass-border: rgba(240, 213, 138, 0.22);
+  --ilf-hairline: rgba(127, 128, 111, 0.2);
+  --ilf-card-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+  --ilf-card-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.55);
+  --ilf-shadow-float: 0 18px 42px -12px rgba(0, 0, 0, 0.62),
+    0 1px 0 0 rgba(240, 213, 138, 0.14) inset;
+  --ilf-halo: rgba(240, 213, 138, 0.11);
+  --ilf-halo-secondary: rgba(245, 241, 230, 0.045);
+  --ilf-dot: rgba(240, 213, 138, 0.07);
   --background: var(--ilf-midnight);
   --foreground: var(--ilf-ivory);
   color-scheme: dark;
@@ -27,11 +33,17 @@
   --ilf-olive: #6f705f;
   --ilf-grey: #525962;
   --ilf-pattern-opacity: 0.065;
-  --ilf-glass: rgba(253, 251, 245, 0.84);
-  --ilf-glass-border: rgba(135, 100, 24, 0.22);
-  --ilf-shadow-float: 0 14px 36px -10px rgba(27, 34, 41, 0.14),
-    0 1px 0 0 rgba(255, 255, 255, 0.9) inset;
-  --ilf-halo: rgba(135, 100, 24, 0.07);
+  --ilf-glass: rgba(253, 251, 245, 0.78);
+  --ilf-glass-scrolled: rgba(253, 251, 245, 0.86);
+  --ilf-glass-border: rgba(135, 100, 24, 0.24);
+  --ilf-hairline: rgba(111, 112, 95, 0.2);
+  --ilf-card-highlight: inset 0 1px 0 0 rgba(255, 255, 255, 0.95);
+  --ilf-card-shadow: 0 16px 36px -18px rgba(27, 34, 41, 0.16);
+  --ilf-shadow-float: 0 16px 38px -12px rgba(27, 34, 41, 0.15),
+    0 1px 0 0 rgba(255, 255, 255, 0.95) inset;
+  --ilf-halo: rgba(135, 100, 24, 0.09);
+  --ilf-halo-secondary: rgba(27, 34, 41, 0.03);
+  --ilf-dot: rgba(135, 100, 24, 0.08);
   --background: var(--ilf-midnight);
   --foreground: var(--ilf-ivory);
   color-scheme: light;
@@ -59,12 +71,40 @@ body {
   transition: background-color 180ms ease-out, color 180ms ease-out;
 }
 
+.ilf-header-rest {
+  background-color: transparent;
+  border-bottom: 1px solid var(--ilf-hairline);
+}
+
+.ilf-header-scrolled {
+  background-color: var(--ilf-glass-scrolled);
+  border: 1px solid var(--ilf-glass-border);
+  box-shadow: var(--ilf-shadow-float);
+  -webkit-backdrop-filter: blur(24px) saturate(185%);
+  backdrop-filter: blur(24px) saturate(185%);
+}
+
 .ilf-floating-bar {
   background-color: var(--ilf-glass);
   border: 1px solid var(--ilf-glass-border);
   box-shadow: var(--ilf-shadow-float);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
-  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+}
+
+.ilf-editorial-card {
+  box-shadow: var(--ilf-card-highlight), var(--ilf-card-shadow);
+}
+
+.ilf-editorial-backdrop {
+  background-image:
+    radial-gradient(60% 48% at 50% 8%, var(--ilf-halo), transparent 72%),
+    radial-gradient(45% 40% at 88% 72%, var(--ilf-halo-secondary), transparent 75%);
+}
+
+.ilf-dot-lattice {
+  background-image: radial-gradient(var(--ilf-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 .ilf-ambient-halo {

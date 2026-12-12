@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   FloatingHeaderShell,
   MobileWorkflowStepperBar,
@@ -10,7 +10,6 @@ import {
 } from '@/components/layout/floating-header';
 import { HEIR_DEFINITIONS } from '@/domain';
 import type {
-  DeceasedGender,
   EligibilityReport,
   HeirId,
   HeirImpedimentFlags,
@@ -39,15 +38,6 @@ import type {
 } from './workflow-draft';
 import { FamilyTreeGraph } from './family-tree-graph';
 
-const IMPEDIMENT_FIELDS: readonly {
-  readonly key: keyof HeirImpedimentFlags;
-  readonly label: string;
-}[] = [
-  { key: 'differenceOfReligionCount', label: 'Difference of religion' },
-  { key: 'directUnlawfulHomicideCount', label: 'Direct unlawful homicide' },
-  { key: 'disputedHomicideCount', label: 'Disputed homicide circumstances' },
-];
-
 const EMPTY_IMPEDIMENTS: HeirImpedimentFlags = {
   differenceOfReligionCount: 0,
   directUnlawfulHomicideCount: 0,
@@ -58,12 +48,6 @@ type NodeIdentity = {
   readonly heirId: HeirId;
   readonly depth?: number;
 };
-
-function getNodeKey(node: NodeIdentity): string {
-  return node.depth === undefined
-    ? node.heirId
-    : `${node.heirId}:${node.depth}`;
-}
 
 type SelectedNode = {
   readonly key: string;
@@ -97,24 +81,6 @@ function getStatusLabel(status: EligibilityTreeNode['status']): string {
       return 'Scholar review';
     default:
       return 'Not selected';
-  }
-}
-
-function getStatusClass(status: EligibilityTreeNode['status']): string {
-  switch (status) {
-    case 'ELIGIBLE_FARD':
-    case 'ELIGIBLE_ASABAH':
-    case 'ELIGIBLE_DUAL':
-    case 'ELIGIBLE_RADD':
-      return 'border-ilf-gold/50 text-ilf-gold';
-    case 'MAHJUB_NUQSAN':
-    case 'SAFEGUARD_BLOCKED':
-      return 'border-ilf-gold/40 text-ilf-ivory';
-    case 'MAHJUB_HIRMAN':
-    case 'MAHRUM':
-      return 'border-ilf-olive text-ilf-grey';
-    default:
-      return 'border-ilf-olive/40 text-ilf-grey';
   }
 }
 
@@ -187,263 +153,6 @@ function getBlockedClaimantCount(
   records: EligibilityReport['blockedHeirs']
 ): number {
   return records.reduce((sum, record) => sum + record.unimpededCount, 0);
-}
-
-function RelativeNodeCard({
-  node,
-  impediments,
-  selected,
-  onInspect,
-  onCountChange,
-  onImpedimentChange,
-}: {
-  readonly node: EligibilityTreeNode;
-  readonly impediments: HeirImpedimentFlags;
-  readonly selected: boolean;
-  readonly onInspect: (node: EligibilityTreeNode) => void;
-  readonly onCountChange: (node: EligibilityTreeNode, count: number) => void;
-  readonly onImpedimentChange: (
-    node: EligibilityTreeNode,
-    field: keyof HeirImpedimentFlags,
-    count: number
-  ) => void;
-}) {
-  const instanceId = useId().replaceAll(':', '');
-  const definition = HEIR_DEFINITIONS[node.heirId];
-  const impedimentCount =
-    impediments.differenceOfReligionCount +
-    impediments.directUnlawfulHomicideCount +
-    (impediments.disputedHomicideCount ?? 0);
-  const canRemove =
-    node.count > 0 && (node.count === 1 || impedimentCount < node.count);
-  const displayName =
-    node.depth === undefined
-      ? definition.englishName
-      : `${definition.englishName} · Generation ${node.depth}`;
-  const fieldsetId = `impediments-${instanceId}`;
-
-  return (
-    <article
-      className={`min-w-0 border bg-ilf-deep p-3 transition-colors sm:p-4 ${
-        selected
-          ? 'border-ilf-gold'
-          : node.status === 'MAHJUB_HIRMAN' || node.status === 'MAHRUM'
-            ? 'border-dashed border-ilf-olive'
-            : 'border-ilf-olive/40'
-      }`}
-    >
-      <button
-        type="button"
-        onClick={() => onInspect(node)}
-        aria-pressed={selected}
-        className="block min-h-11 w-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
-      >
-        <span lang="ar" dir="rtl" className="block font-arabic text-lg text-ilf-gold">
-          {node.arabicName}
-        </span>
-        <span className="mt-1 block text-sm font-medium leading-snug text-ilf-ivory">
-          {displayName}
-        </span>
-        <span className="mt-1 block text-xs text-ilf-grey">
-          {node.transliteration}
-        </span>
-        {node.count > 0 ? (
-          <span
-            className={`mt-3 inline-flex min-h-7 items-center border px-2 text-[11px] font-medium ${getStatusClass(node.status)}`}
-          >
-            {getStatusLabel(node.status)}
-          </span>
-        ) : definition.safeguardBlocker ? (
-          <span className="mt-3 inline-flex min-h-7 items-center border border-ilf-gold/40 px-2 text-[11px] text-ilf-gold">
-            Scholarly safeguard
-          </span>
-        ) : null}
-      </button>
-
-      <div
-        role="group"
-        aria-label={`${displayName} count`}
-        className="mt-3 flex items-center justify-between gap-2"
-      >
-        <span className="text-xs text-ilf-grey">Living relatives</span>
-        <div className="inline-flex items-center gap-2">
-          <button
-            type="button"
-            aria-label={`Remove one ${displayName}`}
-            onClick={() => onCountChange(node, node.count - 1)}
-            disabled={!canRemove}
-            className="flex size-12 items-center justify-center border border-ilf-olive/60 text-lg text-ilf-ivory hover:border-ilf-gold hover:text-ilf-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            −
-          </button>
-          <output
-            aria-live="polite"
-            className="min-w-6 text-center text-base font-semibold tabular-nums text-ilf-ivory"
-          >
-            {node.count}
-          </output>
-          <button
-            type="button"
-            aria-label={`Add one ${displayName}`}
-            onClick={() => onCountChange(node, node.count + 1)}
-            disabled={node.count >= definition.maxCount}
-            className="flex size-12 items-center justify-center border border-ilf-gold text-lg text-ilf-gold hover:bg-ilf-gold/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            +
-          </button>
-        </div>
-      </div>
-
-      {node.count > 0 ? (
-        <details className="mt-3 border-t border-ilf-olive/30 pt-2">
-          <summary className="min-h-10 cursor-pointer py-2 text-xs font-medium text-ilf-grey hover:text-ilf-ivory focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold">
-            Record impediments
-          </summary>
-          <p className="mb-2 text-xs leading-relaxed text-ilf-grey">
-            Enter affected claimant counts only. Disputed circumstances trigger
-            scholarly review.
-          </p>
-          <div className="space-y-2">
-            {IMPEDIMENT_FIELDS.map(({ key, label }) => (
-              <label
-                key={key}
-                htmlFor={`${fieldsetId}-${key}`}
-                className="flex items-center justify-between gap-3 text-xs text-ilf-ivory"
-              >
-                <span>{label}</span>
-                <input
-                  id={`${fieldsetId}-${key}`}
-                  type="number"
-                  min={0}
-                  max={node.count}
-                  step={1}
-                  inputMode="numeric"
-                  value={impediments[key] ?? 0}
-                  onChange={(event) =>
-                    onImpedimentChange(
-                      node,
-                      key,
-                      event.currentTarget.value === ''
-                        ? 0
-                        : Number(event.currentTarget.value)
-                    )
-                  }
-                  className="min-h-11 w-16 border border-ilf-olive/50 bg-ilf-midnight px-2 text-center text-sm tabular-nums text-ilf-ivory focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
-                />
-              </label>
-            ))}
-          </div>
-        </details>
-      ) : null}
-    </article>
-  );
-}
-
-function RelativeNodes({
-  heirIds,
-  snapshot,
-  depthRows,
-  selectedNodeKey,
-  compact = false,
-  onInspect,
-  onCountChange,
-  onImpedimentChange,
-}: {
-  readonly heirIds: readonly HeirId[];
-  readonly snapshot: DynamicEligibilitySnapshot;
-  readonly depthRows: Record<string, readonly number[]>;
-  readonly selectedNodeKey: string | null;
-  readonly compact?: boolean;
-  readonly onInspect: (node: EligibilityTreeNode) => void;
-  readonly onCountChange: (node: EligibilityTreeNode, count: number) => void;
-  readonly onImpedimentChange: (
-    node: EligibilityTreeNode,
-    field: keyof HeirImpedimentFlags,
-    count: number
-  ) => void;
-}) {
-  return (
-    <div
-      className={`grid min-w-0 grid-cols-1 gap-2 ${
-        compact ? '' : 'sm:grid-cols-2'
-      }`}
-    >
-      {heirIds.flatMap((heirId) => {
-        const definition = HEIR_DEFINITIONS[heirId];
-        const depths = definition.supportsDepth
-          ? (depthRows[heirId] ?? [2])
-          : [undefined];
-
-        return depths.map((depth) => {
-          const node = getTreeNode(snapshot, heirId, depth);
-          const entry = findEntry(snapshot.entries, node);
-          return (
-            <RelativeNodeCard
-              key={getNodeKey(node)}
-              node={node}
-              impediments={entry?.impediments ?? EMPTY_IMPEDIMENTS}
-              selected={selectedNodeKey === getNodeKey(node)}
-              onInspect={onInspect}
-              onCountChange={onCountChange}
-              onImpedimentChange={onImpedimentChange}
-            />
-          );
-        });
-      })}
-    </div>
-  );
-}
-
-function DeceasedRoot({
-  gender,
-  estateLabel,
-  selectedCount,
-}: {
-  readonly gender: DeceasedGender;
-  readonly estateLabel: string;
-  readonly selectedCount: number;
-}) {
-  return (
-    <div className="relative mx-auto flex min-h-28 w-full max-w-[18rem] flex-col items-center justify-center border border-ilf-gold/70 bg-ilf-deep px-4 py-4 text-center shadow-[0_0_0_5px_rgba(240,213,138,0.06)]">
-      <span
-        aria-hidden="true"
-        className="absolute -inset-1 border border-ilf-gold/30"
-      />
-      <span lang="ar" dir="rtl" className="font-arabic text-lg text-ilf-gold">
-        {gender === 'male' ? 'المتوفى' : 'المتوفاة'}
-      </span>
-      <span className="mt-1 text-sm font-semibold text-ilf-ivory">
-        Deceased
-      </span>
-      {estateLabel ? (
-        <span className="mt-1 max-w-full truncate text-xs text-ilf-grey">
-          {estateLabel}
-        </span>
-      ) : null}
-      <span className="mt-2 text-xs text-ilf-grey">
-        {selectedCount} {selectedCount === 1 ? 'relative' : 'relatives'} added
-      </span>
-    </div>
-  );
-}
-
-function BranchHeading({
-  title,
-  note,
-}: {
-  readonly title: string;
-  readonly note?: string;
-}) {
-  return (
-    <div className="mb-3">
-      <h2 className="font-display text-lg font-medium text-ilf-ivory">
-        {title}
-      </h2>
-      {note ? (
-        <p className="mt-1 text-xs leading-relaxed text-ilf-grey">{note}</p>
-      ) : null}
-    </div>
-  );
 }
 
 function EligibilitySummary({
@@ -601,43 +310,6 @@ function InspectorContent({
         )}
       </section>
     </div>
-  );
-}
-
-function MobileBranch({
-  title,
-  note,
-  open,
-  children,
-}: {
-  readonly title: string;
-  readonly note?: string;
-  readonly open?: boolean;
-  readonly children: React.ReactNode;
-}) {
-  return (
-    <details
-      open={open}
-      className="relative border-l-2 border-ilf-olive/60 pl-4"
-    >
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold [&::-webkit-details-marker]:hidden">
-        <span>
-          <span className="block text-sm font-semibold text-ilf-ivory">
-            {title}
-          </span>
-          {note ? (
-            <span className="mt-1 block text-xs text-ilf-grey">{note}</span>
-          ) : null}
-        </span>
-        <span
-          aria-hidden="true"
-          className="text-lg text-ilf-gold"
-        >
-          +
-        </span>
-      </summary>
-      <div className="space-y-4 pb-4">{children}</div>
-    </details>
   );
 }
 
@@ -1124,12 +796,21 @@ export function FamilyTreeExperience() {
               </section>
 
               <aside className="hidden min-w-0 xl:sticky xl:top-24 xl:block">
-                <div className="rounded-2xl border border-ilf-olive/35 bg-ilf-deep p-5 xl:p-6">
+                <div className="ilf-editorial-card rounded-2xl border border-ilf-olive/35 bg-ilf-deep p-5 xl:p-6">
                   <InspectorContent
                     report={report}
                     selectedNode={selectedNode}
                     selectedLabel={selection?.displayLabel}
                   />
+                  <div className="mt-5 border-t border-ilf-olive/25 pt-4">
+                    <Link
+                      href="/estate"
+                      className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-ilf-gold px-5 text-sm font-semibold text-ilf-deep shadow-xs transition-all hover:bg-ilf-ivory active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ilf-gold"
+                    >
+                      Continue to Estate
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  </div>
                 </div>
               </aside>
             </div>

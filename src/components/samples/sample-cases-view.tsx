@@ -51,7 +51,7 @@ export function SampleCasesView() {
         {SAMPLE_CASES.map((sample) => (
           <article
             key={sample.id}
-            className="flex flex-col justify-between rounded-2xl border border-ilf-olive/30 bg-ilf-deep p-5 transition-colors hover:border-ilf-gold/55 sm:p-6"
+            className="ilf-editorial-card flex flex-col justify-between rounded-2xl border border-ilf-olive/30 bg-ilf-deep p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-ilf-gold/55 sm:p-6"
           >
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
