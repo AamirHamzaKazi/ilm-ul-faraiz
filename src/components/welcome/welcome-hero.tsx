@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { motion, MotionConfig } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { EightFoldStar, PatternBand } from './geometric-pattern';
-import { ExhibitionPlaque } from './exhibition-credit';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -92,10 +91,6 @@ export function WelcomeHero() {
             >
               Explore a Sample Case
             </Link>
-          </motion.div>
-
-          <motion.div {...reveal(0.46)} className="mt-10 w-full md:mt-12">
-            <ExhibitionPlaque />
           </motion.div>
         </div>
       </section>

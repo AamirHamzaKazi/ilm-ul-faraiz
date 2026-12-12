@@ -11,7 +11,6 @@ import type {
 } from '@/domain';
 import { DEFAULT_SPECIAL_CASE_FLAGS } from '@/modules/eligibility-engine';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
-import { ExhibitionHeaderBar } from '@/components/welcome/exhibition-credit';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { SpecialCircumstances } from './special-circumstances';
 import type {
@@ -226,7 +225,6 @@ export function DeceasedDetailsForm() {
   return (
     <div className="flex min-h-screen flex-col bg-ilf-midnight text-ilf-ivory">
       <header className="sticky top-0 z-30 border-b border-ilf-olive/30 bg-ilf-deep">
-        <ExhibitionHeaderBar />
         <div className="mx-auto flex min-h-14 max-w-[1360px] items-center justify-between gap-3 px-4 sm:px-5 md:h-16 md:px-8 xl:px-10">
           <Link
             href="/"
@@ -369,7 +367,7 @@ export function DeceasedDetailsForm() {
               </legend>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
                 <label
-                  className={`relative flex min-h-28 cursor-pointer items-start gap-4 border p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-32 sm:p-6 ${
+                  className={`relative flex min-h-24 cursor-pointer items-center gap-4 border p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-28 sm:p-6 ${
                     deceasedGender === 'male'
                       ? 'border-2 border-ilf-gold bg-ilf-gold/5'
                       : 'border-ilf-olive/50 bg-ilf-deep hover:border-ilf-gold/70'
@@ -383,7 +381,7 @@ export function DeceasedDetailsForm() {
                     onChange={() => changeDeceasedGender('male')}
                     className="sr-only"
                   />
-                  <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full border border-ilf-gold">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-ilf-gold">
                     {deceasedGender === 'male' ? (
                       <span className="size-2.5 rounded-full bg-ilf-gold" />
                     ) : null}
@@ -391,9 +389,6 @@ export function DeceasedDetailsForm() {
                   <span className="min-w-0">
                     <span className="block text-lg font-semibold text-ilf-ivory">
                       Male deceased
-                    </span>
-                    <span className="mt-2 block text-sm leading-relaxed text-ilf-grey">
-                      The Family Tree will include wife or wives (0–4).
                     </span>
                   </span>
                   {deceasedGender === 'male' ? (
@@ -404,7 +399,7 @@ export function DeceasedDetailsForm() {
                 </label>
 
                 <label
-                  className={`relative flex min-h-28 cursor-pointer items-start gap-4 border p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-32 sm:p-6 ${
+                  className={`relative flex min-h-24 cursor-pointer items-center gap-4 border p-5 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ilf-gold sm:min-h-28 sm:p-6 ${
                     deceasedGender === 'female'
                       ? 'border-2 border-ilf-gold bg-ilf-gold/5'
                       : 'border-ilf-olive/50 bg-ilf-deep hover:border-ilf-gold/70'
@@ -418,7 +413,7 @@ export function DeceasedDetailsForm() {
                     onChange={() => changeDeceasedGender('female')}
                     className="sr-only"
                   />
-                  <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full border border-ilf-gold">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-ilf-gold">
                     {deceasedGender === 'female' ? (
                       <span className="size-2.5 rounded-full bg-ilf-gold" />
                     ) : null}
@@ -426,9 +421,6 @@ export function DeceasedDetailsForm() {
                   <span className="min-w-0">
                     <span className="block text-lg font-semibold text-ilf-ivory">
                       Female deceased
-                    </span>
-                    <span className="mt-2 block text-sm leading-relaxed text-ilf-grey">
-                      The Family Tree will include a husband (0–1).
                     </span>
                   </span>
                   {deceasedGender === 'female' ? (
@@ -445,34 +437,6 @@ export function DeceasedDetailsForm() {
                 </p>
               ) : null}
             </fieldset>
-
-            <div className="border-t border-ilf-ivory/10 pt-6">
-              <label
-                htmlFor="estate-label"
-                className="block text-sm font-medium text-ilf-ivory"
-              >
-                Optional estate label
-              </label>
-              <p id="estate-label-help" className="mt-1 text-sm text-ilf-grey">
-                A private reference for this browser session, such as an
-                exhibition case number.
-              </p>
-              <input
-                id="estate-label"
-                name="estateLabel"
-                type="text"
-                autoComplete="off"
-                maxLength={100}
-                value={estateLabel}
-                onChange={(event) => {
-                  markUnsaved();
-                  setEstateLabel(event.target.value);
-                }}
-                aria-describedby="estate-label-help"
-                className="mt-3 min-h-12 w-full rounded-[4px] border border-ilf-olive/50 bg-ilf-deep px-4 text-base text-ilf-ivory placeholder:text-ilf-grey/80 focus:border-ilf-gold focus:outline-2 focus:outline-offset-2 focus:outline-ilf-gold"
-                placeholder="e.g., Exhibition Case #4"
-              />
-            </div>
 
             <SpecialCircumstances
               values={specialCases}

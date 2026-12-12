@@ -5,7 +5,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { EightFoldStar } from './geometric-pattern';
-import { ExhibitionHeaderBar } from './exhibition-credit';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 
 export const NAV_LINKS = [
@@ -36,7 +35,6 @@ export function WelcomeHeader() {
 
   return (
     <header className="relative z-20 border-b border-ilf-olive/25 bg-ilf-deep">
-      <ExhibitionHeaderBar />
       <div className="mx-auto flex h-[60px] max-w-[1360px] items-center justify-between px-5 md:h-[72px] md:px-8 xl:px-10">
         <Link
           href="/"

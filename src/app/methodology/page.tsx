@@ -6,10 +6,6 @@ import {
   QURANIC_FOUNDATION_VERSES,
 } from '@/modules/islamic-evidence';
 import { EightFoldStar } from '@/components/welcome/geometric-pattern';
-import {
-  ExhibitionHeaderBar,
-  ExhibitionPlaque,
-} from '@/components/welcome/exhibition-credit';
 import { ThemeToggle } from '@/components/theme/theme-toggle';
 import { WelcomeFooter } from '@/components/welcome/welcome-footer';
 
@@ -79,7 +75,6 @@ export default function MethodologyPage() {
   return (
     <div className="flex min-h-dvh flex-col bg-ilf-midnight text-ilf-ivory">
       <header className="border-b border-ilf-olive/30 bg-ilf-deep">
-        <ExhibitionHeaderBar />
         <div className="mx-auto flex max-w-[1360px] flex-wrap items-center justify-between gap-4 px-5 py-4 md:px-8 xl:px-10">
           <Link
             href="/"
@@ -151,10 +146,6 @@ export default function MethodologyPage() {
               deliberately blocked with an explicit referral to a qualified
               Islamic scholar rather than guessed.
             </p>
-          </div>
-
-          <div className="pt-2">
-            <ExhibitionPlaque />
           </div>
         </section>
 
